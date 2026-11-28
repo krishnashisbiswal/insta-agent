@@ -27,7 +27,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple, Type
+from typing import Any, Dict, Optional, Set, Tuple, Type
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageEnhance, ImageFilter
 
 logger = logging.getLogger("ImageProviders")
@@ -389,6 +389,7 @@ class MockImageProvider(BaseImageProvider):
     """
 
     name = "mock"
+    _used_plates: Set[str] = set()
 
     def __init__(self, model: str = "mock-canvas", timeout: int = 5, max_retries: int = 1, **kwargs: Any):
         super().__init__(model=model, timeout=timeout, max_retries=max_retries, **kwargs)
@@ -506,6 +507,21 @@ class MockImageProvider(BaseImageProvider):
         elif any(k in p_clean for k in ["citrine", "सिट्रीन"]):
             primary = cinematic_dir / "crystal_citrine_quartz.jpg"
             target_plate = primary if primary.exists() else None
+        elif any(k in p_clean for k in ["carnelian", "कार्नेलियन"]):
+            primary = cinematic_dir / "crystal_carnelian.jpg"
+            target_plate = primary if primary.exists() else None
+        elif any(k in p_clean for k in ["selenite", "सेलेनाइट"]):
+            primary = cinematic_dir / "crystal_selenite.jpg"
+            target_plate = primary if primary.exists() else None
+        elif any(k in p_clean for k in ["labradorite", "लैब्राडोराइट"]):
+            primary = cinematic_dir / "crystal_labradorite.jpg"
+            target_plate = primary if primary.exists() else None
+        elif any(k in p_clean for k in ["aventurine", "एवेंट्यूरिन"]):
+            primary = cinematic_dir / "crystal_green_aventurine.jpg"
+            target_plate = primary if primary.exists() else None
+        elif any(k in p_clean for k in ["quartz", "स्फटिक"]):
+            primary = cinematic_dir / "crystal_clear_quartz.jpg"
+            target_plate = primary if primary.exists() else None
         # Priority 1: Specific Sacred Gemstones (Strict Precedence over General Kundli/Planets)
         elif any(k in p_clean for k in ["emerald", "panna", "मरकत", "पन्ना"]):
             target_plate = cinematic_dir / "gemstone_emerald.jpg"
@@ -521,7 +537,7 @@ class MockImageProvider(BaseImageProvider):
             target_plate = cinematic_dir / "gemstone_pearl.jpg"
         elif any(k in p_clean for k in ["coral", "moonga", "मूंगा"]):
             target_plate = cinematic_dir / "gemstone_red_coral.jpg"
-        # Priority 2: Specific Celestial Bodies / Planets
+        # Priority 2: Specific Celestial Bodies / Planets & Nakshatras
         elif any(k in p_clean for k in ["saturn", "shani", "शनि"]):
             target_plate = cinematic_dir / "planet_saturn.jpg"
         elif any(k in p_clean for k in ["jupiter", "guru", "बृहस्पति"]):
@@ -540,18 +556,51 @@ class MockImageProvider(BaseImageProvider):
             target_plate = cinematic_dir / "planet_rahu.jpg"
         elif any(k in p_clean for k in ["ketu", "केतु"]):
             target_plate = cinematic_dir / "planet_ketu.jpg"
-        # Priority 3: Astrological Birth Charts & House Quadrants
+        elif any(k in p_clean for k in ["nakshatra", "नक्षत्र", "ashwini", "अश्विनी", "constellation", "stars", "celestial", "galaxy", "cosmos"]):
+            target_plate = cinematic_dir / "vedic_astrology_parchment_chart.jpg"
+        # Priority 3: Sacred Symbols, Fire & Altar
+        elif any(k in p_clean for k in ["yantra", "यंत्र", "mandala", "sacred geometry"]):
+            target_plate = cinematic_dir / "sacred_geometric_yantra.jpg"
+        elif any(k in p_clean for k in ["havan", "fire altar", "यज्ञ", "अग्नि", "hawan"]):
+            target_plate = cinematic_dir / "sacred_havan_flame_altar.jpg"
+        elif any(k in p_clean for k in ["temple", "mandir", "sanctum", "oil lamp", "diya", "दीपक"]):
+            target_plate = cinematic_dir / "sacred_temple_oil_lamps.jpg"
+        # Priority 4: Astrological Birth Charts & House Quadrants
         elif any(k in p_clean for k in ["kundli", "birth chart", "कुंडली", "chart", "house", "भाव", "लग्न"]):
             target_plate = cinematic_dir / "authentic_vedic_kundli_parchment.jpg"
         elif any(k in p_clean for k in ["consultation", "परामर्श", "horoscope chart", "reading lamp", "study desk", "scholarly", "guide"]):
             target_plate = cinematic_dir / "astrology_consultation_scroll.jpg"
-        elif any(k in p_clean for k in ["havan", "fire altar", "यज्ञ", "अग्नि"]):
-            target_plate = cinematic_dir / "sacred_havan_flame_altar.jpg"
-        elif any(k in p_clean for k in ["temple", "mandir", "sanctum"]):
-            target_plate = cinematic_dir / "temple_sanctum_golden_diyas.jpg"
         else:
             # Clean scholarly consultation desk when no physical entity was named
             target_plate = cinematic_dir / "astrology_consultation_scroll.jpg"
+
+        scene_i = kwargs.get("scene_idx", s_val % 7)
+        if scene_i == 0:
+            MockImageProvider._used_plates.clear()
+
+        # Strict Anti-Repetition Guard: Never reuse the exact same plate in the same Reel
+        if target_plate and target_plate.name in MockImageProvider._used_plates:
+            alternatives = [
+                cinematic_dir / "vedic_astrology_parchment_chart.jpg",
+                cinematic_dir / "authentic_vedic_kundli_parchment.jpg",
+                cinematic_dir / "sacred_temple_oil_lamps.jpg",
+                cinematic_dir / "sacred_geometric_yantra.jpg",
+                cinematic_dir / "crystal_clear_quartz.jpg",
+                cinematic_dir / "crystal_pyrite_cluster.jpg",
+                cinematic_dir / "planet_moon.jpg",
+                cinematic_dir / "sacred_havan_flame_altar.jpg",
+                cinematic_dir / "temple_sanctum_golden_diyas.jpg",
+                cinematic_dir / "astrology_consultation_scroll.jpg",
+                cinematic_dir / "crystal_amethyst_cluster.jpg",
+                cinematic_dir / "crystal_citrine_quartz.jpg",
+            ]
+            for alt in alternatives:
+                if alt.exists() and alt.name not in MockImageProvider._used_plates:
+                    target_plate = alt
+                    break
+
+        if target_plate and target_plate.exists():
+            MockImageProvider._used_plates.add(target_plate.name)
 
         if target_plate and target_plate.exists():
             with Image.open(target_plate) as raw_img:

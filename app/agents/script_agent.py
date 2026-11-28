@@ -1279,16 +1279,18 @@ INSTAGRAM ALGORITHM SEO & EXPLORER SEARCH INDEXING:
     is_astrology = profile.niche_id in ("astrology_vedic", "astrology")
     is_hindi = "hindi" in language.lower() or "hi" in language.lower() or "hinglish" in language.lower()
 
-    num_points = 5
-    total_scenes_target = 7
+    num_points = 3 if duration <= 35 else 5
+    total_scenes_target = num_points + 2
 
     if is_hindi:
-        # Dynamically determine point count from topic (defaults to 5 points for viral retention)
-        m_pts = re.search(r"^\s*([456])\b", topic) or re.search(r"\b([456])\s*(?:points?|signs?|mistakes?|flaws?|reasons?|placements?|yogas?|rules?|insights?|secrets?|meanings?|ways?|lessons?|bhav|galti|lakshan)\b", topic, re.I)
+        # Dynamically determine point count from topic (defaults to 3 points for <=35s Reel, 5 points for longer)
+        m_pts = re.search(r"^\s*([3456])\b", topic) or re.search(r"\b([3456])\s*(?:points?|signs?|mistakes?|flaws?|reasons?|placements?|yogas?|rules?|insights?|secrets?|meanings?|ways?|lessons?|bhav|galti|lakshan)\b", topic, re.I)
         if m_pts:
             num_points = int(m_pts.group(1))
+        elif duration <= 35:
+            num_points = 3  # 3 punchy points for a tight 30-35s Reel (5 scenes total: Hook + 3 Points + CTA)
         else:
-            num_points = 5  # default 5 high-voltage points for maximum Instagram engagement
+            num_points = 5  # default 5 points for longer format Reels
 
         total_scenes_target = num_points + 2
 

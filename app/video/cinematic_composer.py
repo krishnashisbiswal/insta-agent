@@ -784,7 +784,7 @@ def create_cinematic_reel_video(
     for i in range(len(phashes)):
         for j in range(i + 1, len(phashes)):
             p_dist = PermanentVisualMemory.hamming_distance(phashes[i], phashes[j])
-            if p_dist <= 5:
+            if p_dist <= 7:
                 raise ValueError(
                     f"CRITICAL REPETITION ERROR: Near-identical perceptual hash (distance {p_dist}/64) between Scene {i+1} and Scene {j+1}!"
                 )

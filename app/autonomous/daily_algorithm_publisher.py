@@ -385,22 +385,19 @@ class DailyAlgorithmPublisher:
         voice_mode = os.getenv("VOICE_MODE", "smart").lower().strip()
         voice_engine = os.getenv("VOICE_ENGINE", "sarvam").lower().strip()
         sarvam_key = os.getenv("SARVAM_API_KEY", "").strip()
-        sarvam_speaker = os.getenv("SARVAM_SPEAKER", "arjun").strip()
+        sarvam_speaker = os.getenv("SARVAM_SPEAKER", "shubh_hi_devotional").strip()
         gender = os.getenv("VOICE_GENDER", "male").lower().strip()
         smart_lang, smart_voice, script_mode = determine_smart_voice(topic=topic, voice_mode=voice_mode, gender=gender)
 
         if voice_engine in ["sarvam", "sarvam_ai"] and sarvam_key:
             active_lang = "Hinglish" if voice_mode in ["hindi", "hi", "smart", "hinglish"] else "English"
             active_voice = voice or f"sarvam:{sarvam_speaker}"
-        elif voice_mode in ["hindi", "hi", "hinglish"]:
-            active_lang = "Hinglish"
-            active_voice = "hi-IN-MadhurNeural" if gender == "male" else "hi-IN-SwaraNeural"
         elif voice_mode in ["english", "en"]:
             active_lang = "English"
-            active_voice = "en-IN-PrabhatNeural" if gender == "male" else "en-IN-NeerjaNeural"
+            active_voice = voice or ("en-IN-PrabhatNeural" if gender == "male" else "en-IN-NeerjaNeural")
         else:
             active_lang = "Hinglish" if "hindi" in smart_lang.lower() or "hinglish" in smart_lang.lower() else smart_lang
-            active_voice = voice or smart_voice
+            active_voice = voice or smart_voice or "astrologer"
 
         print(f" -> Voice Engine / Voice: {voice_engine.upper()} -> {active_lang} ({active_voice})")
 
@@ -475,6 +472,14 @@ class DailyAlgorithmPublisher:
         final_video_dest = dest_dir / "viral_reel_video.mp4"
         shutil.copy2(video_path, final_video_dest)
 
+        # Generate authoritative VideoQualityGate validation report for destination artifact
+        from app.video.video_quality_gate import VideoQualityGate
+        val_report = VideoQualityGate.validate_video(
+            video_path=final_video_dest,
+            job_id=lifecycle_job_id,
+            save_report_path=dest_dir / "validation.json",
+        )
+
         final_audio_dest = dest_dir / "voiceover_audio.mp3"
 
         caption_dest = dest_dir / "caption_and_hashtags.txt"
@@ -533,6 +538,8 @@ class DailyAlgorithmPublisher:
             upload_res = uploader.upload_reel(
                 video_path=final_video_dest,
                 caption=caption_text_to_save,
+                validation_report=val_report,
+                job_id=lifecycle_job_id,
                 force_dry_run=True,
             )
             res_info["instagram_upload"] = upload_res
@@ -576,6 +583,8 @@ class DailyAlgorithmPublisher:
                     upload_res = uploader.upload_reel(
                         video_path=final_video_dest,
                         caption=full_post_caption,
+                        validation_report=val_report,
+                        job_id=lifecycle_job_id,
                     )
                     res_info["instagram_upload"] = upload_res
                     media_id = upload_res.get("media_id")

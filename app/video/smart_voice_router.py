@@ -29,6 +29,9 @@ def determine_smart_voice(
     """
     Smart Voice Switch:
     Selects the optimal language mode, target voice ID, and scriptural prompt profile.
+    For our Vedic Astrology, Gemstone Energy, and Spiritual Devotion channel, the
+    authoritative default is the authentic Indian Vedic astrologer voice persona
+    (hi-IN-MadhurNeural / Sarvam).
 
     Returns:
     - (selected_language, selected_voice_id, script_mode)
@@ -36,27 +39,22 @@ def determine_smart_voice(
     mode = voice_mode.lower().strip()
 
     if mode in ["astrologer", "vedic", "pandit", "guruji"]:
-        return "Hindi", "astrologer", "pure_hindi"
+        return "Hinglish", "astrologer", "pure_hindi"
 
-    if mode in ["hindi", "hi"]:
+    if mode in ["hindi", "hi", "hinglish"]:
         voice_id = "astrologer" if gender == "male" else "hi-IN-SwaraNeural"
-        return "Hindi", voice_id, "pure_hindi"
+        return "Hinglish", voice_id, "pure_hindi"
 
     if mode in ["english", "en"]:
         voice_id = "en-IN-PrabhatNeural" if gender == "male" else "en-IN-NeerjaNeural"
         return "English", voice_id, "pure_english"
 
-    # SMART AUTOMATIC MODE (Topic-based intelligence)
-    traditional_markers = [
-        "dosh", "pitru", "shani", "sade sati", "havan", "kundli", "rahu", "ketu",
-        "puja", "mantra", "sanctum", "peepal", "bhairav", "moksha", "karma", "surya", "graha"
-    ]
+    # SMART AUTOMATIC MODE (Default for Vedic Astrology & Spiritual Content: Hinglish Astrologer)
     t_lower = topic.lower()
-    is_traditional = any(m in t_lower for m in traditional_markers)
-
-    if is_traditional:
-        voice_id = "astrologer" if gender == "male" else "hi-IN-SwaraNeural"
-        return "Hindi", voice_id, "pure_hindi"
-    else:
+    if t_lower.startswith("[english]") or "[english]" in t_lower or "in english" in t_lower:
         voice_id = "en-IN-PrabhatNeural" if gender == "male" else "en-IN-NeerjaNeural"
         return "English", voice_id, "pure_english"
+
+    # By default, all content in our Vedic Astrology channel uses the authentic astrologer persona
+    voice_id = "astrologer" if gender == "male" else "hi-IN-SwaraNeural"
+    return "Hinglish", voice_id, "pure_hindi"
