@@ -4,7 +4,7 @@
 - **Niche Focus**: Sacred Rudraksha, Healing Crystals, and Vedic Astrology.
 - **Tone**: Authentic, informational, and educational. NO fear-mongering, NO fake curses, NO blind internet remedies.
 - **Structure**: Exactly 5 educational benefit points with curiosity badges. Zero numbered badges (NO `1 of 5`, NO `1 to 5`).
-- **Language & Voice**: Pure Devanagari Hindi vocalized via Sarvam AI (`bulbul:v4-flash`, speaker `arjun`) at exactly 1.20x pace.
+- **Language & Voice**: Pure Devanagari Hindi vocalized via Sarvam AI (`bulbul:v3`, speaker `shubh`) at exactly 1.20x pace. Never change this voice profile.
 
 ## 2. Autonomous Image Rules (STRICT MANDATES)
 - **Rule IMG-1: Mandatory Pre-Generation Purge**:

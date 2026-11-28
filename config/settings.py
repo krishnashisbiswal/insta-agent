@@ -111,21 +111,22 @@ IMPACT_FONT_PATH = "C:/Windows/Fonts/impact.ttf"
 # Voice settings (edge-tts & Sarvam AI)
 # Ultra-realistic neural voices with expressive Indian human intonation
 VOICE_MAP = {
-    "hindi": "hi-IN-MadhurNeural",              # Deep, authoritative, native Indian Vedic male voice
-    "hindi_male": "hi-IN-MadhurNeural",
+    "hindi": "sarvam:shubh",              # Sarvam Bulbul v3 Shubh at 1.20x pace
+    "hindi_male": "sarvam:shubh",
     "hindi_female": "hi-IN-SwaraNeural",
     "english": "en-US-BrianMultilingualNeural", # Deep, warm, smooth natural documentary narrator
     "english_male": "en-US-BrianMultilingualNeural",
     "english_female": "en-IN-NeerjaExpressiveNeural",
     "indian_english_male": "en-IN-PrabhatNeural",
     "indian_english_female": "en-IN-NeerjaExpressiveNeural",
-    "hinglish": "hi-IN-MadhurNeural",            # Native Indian male with spiritual gravitas
+    "hinglish": "sarvam:shubh",            # Native Indian male with spiritual gravitas
     "cinematic_documentary": "en-US-BrianMultilingualNeural",
 }
-DEFAULT_VOICE = os.getenv("DEFAULT_VOICE", "hi-IN-MadhurNeural")
+DEFAULT_VOICE = os.getenv("DEFAULT_VOICE", "sarvam:shubh")
 
 # Voice candidates for comparison and benchmark testing
 SARVAM_SPEAKER_CANDIDATES = [
+    "shubh",                    # Sarvam Bulbul v3 Shubh
     "shubh_hi_devotional",     # Calm, resonant, authoritative Vedic astrologer
     "ratan_hi_latenight_warm",  # Warm, deep late-night conversational narrator
     "sunny_hi_reels",           # Engaging, punchy modern Reel voice
@@ -146,9 +147,9 @@ VOICE_ENGINE = os.getenv("VOICE_ENGINE", "sarvam").strip().lower()
 # Sarvam AI - Indian Native Expressive Voice Engine
 # Sign up at dashboard.sarvam.ai for ₹100 free developer credits (zero monthly subscription)
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY", "").strip()
-SARVAM_SPEAKER = os.getenv("SARVAM_SPEAKER", "shubh_hi_devotional").strip()
-SARVAM_MODEL = os.getenv("SARVAM_MODEL", "bulbul:v4-flash").strip()
-SARVAM_PACE = float(os.getenv("SARVAM_PACE", "1.0"))
+SARVAM_SPEAKER = os.getenv("SARVAM_SPEAKER", "shubh").strip()
+SARVAM_MODEL = os.getenv("SARVAM_MODEL", "bulbul:v3").strip()
+SARVAM_PACE = float(os.getenv("SARVAM_PACE", "1.20"))
 DEFAULT_SPEECH_PACE = SARVAM_PACE
 
 

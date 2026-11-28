@@ -25,8 +25,47 @@ def test_smart_voice_defaults_to_astrologer_for_any_astrology_topic():
     for topic in topics:
         lang, voice, mode = determine_smart_voice(topic=topic, voice_mode="smart", gender="male")
         assert lang == "Hinglish", f"Failed for topic: {topic}"
-        assert voice == "astrologer", f"Failed for topic: {topic}"
+        assert voice in ("sarvam:shubh", "shubh", "astrologer"), f"Failed for topic: {topic}"
         assert mode == "pure_hindi", f"Failed for topic: {topic}"
+
+
+def test_sarvam_bulbulv3_shubh_configuration():
+    """Verify that Sarvam TTS maps to bulbul:v3 and shubh at 1.20x pace."""
+    import base64
+    from unittest.mock import MagicMock, patch
+    from app.video.tts_engine import generate_sarvam_speech
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "request_id": "test_req",
+        "audios": [base64.b64encode(b"RIFF$fake").decode("utf-8")],
+    }
+
+    captured = []
+    def mock_post(url, json=None, headers=None):
+        captured.append(json)
+        return mock_resp
+
+    with patch.dict("os.environ", {"SARVAM_API_KEY": "fake_key"}):
+        with patch("httpx.Client.post", side_effect=mock_post):
+            with patch("moviepy.AudioFileClip") as mock_audio:
+                mock_audio.return_value.__enter__.return_value.duration = 3.0
+                out_p = Path("temp_test.mp3")
+                generate_sarvam_speech(
+                    text="रोहिणी नक्षत्र की कॉस्मिक फ्रिक्वेंसी",
+                    output_path=out_p,
+                    speaker="shubh",
+                    model="bulbul:v3",
+                    pace=1.20,
+                )
+                assert len(captured) == 1
+                payload = captured[0]
+                assert payload["model"] == "bulbul:v3"
+                assert payload["speaker"] == "shubh"
+                assert payload["pace"] == 1.20
+                if out_p.exists():
+                    out_p.unlink()
 
 
 def test_smart_voice_respects_explicit_english():

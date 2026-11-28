@@ -29,20 +29,18 @@ def determine_smart_voice(
     """
     Smart Voice Switch:
     Selects the optimal language mode, target voice ID, and scriptural prompt profile.
-    For our Vedic Astrology, Gemstone Energy, and Spiritual Devotion channel, the
-    authoritative default is the authentic Indian Vedic astrologer voice persona
-    (hi-IN-MadhurNeural / Sarvam).
+    Default persona is Sarvam Bulbul v3 Shubh at 1.20x pace (Vedic Astrologer).
 
     Returns:
     - (selected_language, selected_voice_id, script_mode)
     """
     mode = voice_mode.lower().strip()
 
-    if mode in ["astrologer", "vedic", "pandit", "guruji"]:
-        return "Hinglish", "astrologer", "pure_hindi"
+    if mode in ["astrologer", "vedic", "pandit", "guruji", "shubh", "sarvam"]:
+        return "Hinglish", "sarvam:shubh", "pure_hindi"
 
     if mode in ["hindi", "hi", "hinglish"]:
-        voice_id = "astrologer" if gender == "male" else "hi-IN-SwaraNeural"
+        voice_id = "sarvam:shubh" if gender == "male" else "hi-IN-SwaraNeural"
         return "Hinglish", voice_id, "pure_hindi"
 
     if mode in ["english", "en"]:
@@ -55,6 +53,6 @@ def determine_smart_voice(
         voice_id = "en-IN-PrabhatNeural" if gender == "male" else "en-IN-NeerjaNeural"
         return "English", voice_id, "pure_english"
 
-    # By default, all content in our Vedic Astrology channel uses the authentic astrologer persona
-    voice_id = "astrologer" if gender == "male" else "hi-IN-SwaraNeural"
+    # By default, all content in our Vedic Astrology channel uses Sarvam bulbul:v3 shubh
+    voice_id = "sarvam:shubh" if gender == "male" else "hi-IN-SwaraNeural"
     return "Hinglish", voice_id, "pure_hindi"

@@ -228,14 +228,14 @@ async def generate_speech_async(
 def generate_sarvam_speech(
     text: str,
     output_path: Path,
-    speaker: str = "arjun",
+    speaker: str = "shubh",
     language_code: Optional[str] = None,
-    model: str = "bulbul:v4-flash",
+    model: str = "bulbul:v3",
     pace: float = 1.20,
 ) -> Tuple[Path, float, List[Dict[str, Any]]]:
     """
     Generate authentic Indic speech using Sarvam AI Text-to-Speech API.
-    Features native Indian phonemes, authoritative Vedic prosody, and the 'arjun' voice persona.
+    Features native Indian phonemes, authoritative Vedic prosody, and the 'shubh' voice persona in bulbul:v3 at 1.20x pace.
     """
     import base64
     import httpx
@@ -253,39 +253,52 @@ def generate_sarvam_speech(
         detected = detect_language(clean_text)
         language_code = "hi-IN" if detected in ["hindi", "hinglish"] else "en-IN"
 
-    # Map requested persona to valid Sarvam Bulbul:v4-flash speaker keys
-    requested_sp = (speaker or os.getenv("SARVAM_SPEAKER", SARVAM_SPEAKER) or "shubh_hi_devotional").lower()
-    speaker_map = {
-        "arjun": "ratan_hi_latenight_warm" if language_code == "hi-IN" else "girish_en_documentary",
-        "arjun_hindi": "ratan_hi_latenight_warm",
-        "arjun_english": "girish_en_documentary",
-        "astrologer": "shubh_hi_devotional",
-        "vedic_astrologer": "shubh_hi_devotional",
-        "pandit": "shubh_hi_devotional",
-        "guruji": "shubh_hi_devotional",
-        "warm_astrologer": "ratan_hi_latenight_warm",
-        "calm": "shubh_hi_devotional",
-        "gentle": "shubh_hi_devotional",
-        "shubh": "shubh_hi_devotional",
-        "subh": "shubh_hi_devotional",
-        "shubh_astrologer": "shubh_hi_devotional",
-        "subh_astrologer": "shubh_hi_devotional",
-        "ratan": "ratan_hi_latenight_warm",
-        "sunny": "sunny_hi_reels",
-        "reels": "sunny_hi_reels",
-        "anand": "anand_hi_documentary",
-        "documentary": "anand_hi_documentary",
-        "mahesh": "mahesh_hi_documentary",
-        "girish": "girish_hi_devotional",
-        "ishita": "ishita_hi_devotional",
-        "companion": "shubh_enhi_companion",
-        "shubh_hinglish": "shubh_enhi_companion",
-        "simran_hinglish": "simran_enhi_companion",
-    }
-    target_speaker = speaker_map.get(requested_sp, requested_sp)
-    target_model = model or os.getenv("SARVAM_MODEL", SARVAM_MODEL) or "bulbul:v4-flash"
-    if target_model.lower() in ("bulbul:v1", "bulbul:v2", "bulbul v4", "bulbul-v4", "bulbul:v4"):
+    target_model = model or os.getenv("SARVAM_MODEL", SARVAM_MODEL) or "bulbul:v3"
+    m_clean = target_model.lower().strip()
+    if m_clean in ("bulbulv3", "bulbul:v3", "bulbul-v3", "bulbul v3", "v3"):
+        target_model = "bulbul:v3"
+    elif m_clean in ("bulbul:v1", "bulbul:v2", "bulbul v4", "bulbul-v4", "bulbul:v4", "bulbul:v4-flash"):
         target_model = "bulbul:v4-flash"
+
+    requested_sp = (speaker or os.getenv("SARVAM_SPEAKER", SARVAM_SPEAKER) or "shubh").lower().strip()
+    if requested_sp.startswith("sarvam:"):
+        requested_sp = requested_sp.split(":")[-1]
+
+    if target_model == "bulbul:v3":
+        # In bulbul:v3, the speaker identifier for Shubh is "shubh"
+        if requested_sp in ("shubh", "subh", "astrologer", "vedic_astrologer", "pandit", "guruji", "shubh_hi_devotional", "subh_astrologer", "calm", "gentle"):
+            target_speaker = "shubh"
+        else:
+            target_speaker = requested_sp
+    else:
+        speaker_map = {
+            "arjun": "ratan_hi_latenight_warm" if language_code == "hi-IN" else "girish_en_documentary",
+            "arjun_hindi": "ratan_hi_latenight_warm",
+            "arjun_english": "girish_en_documentary",
+            "astrologer": "shubh_hi_devotional",
+            "vedic_astrologer": "shubh_hi_devotional",
+            "pandit": "shubh_hi_devotional",
+            "guruji": "shubh_hi_devotional",
+            "warm_astrologer": "ratan_hi_latenight_warm",
+            "calm": "shubh_hi_devotional",
+            "gentle": "shubh_hi_devotional",
+            "shubh": "shubh_hi_devotional",
+            "subh": "shubh_hi_devotional",
+            "shubh_astrologer": "shubh_hi_devotional",
+            "subh_astrologer": "shubh_hi_devotional",
+            "ratan": "ratan_hi_latenight_warm",
+            "sunny": "sunny_hi_reels",
+            "reels": "sunny_hi_reels",
+            "anand": "anand_hi_documentary",
+            "documentary": "anand_hi_documentary",
+            "mahesh": "mahesh_hi_documentary",
+            "girish": "girish_hi_devotional",
+            "ishita": "ishita_hi_devotional",
+            "companion": "shubh_enhi_companion",
+            "shubh_hinglish": "shubh_enhi_companion",
+            "simran_hinglish": "simran_enhi_companion",
+        }
+        target_speaker = speaker_map.get(requested_sp, requested_sp)
 
     # Preprocess text for Indic pronunciation, astrology terms, and punctuation pauses
     prep_text = PronunciationPreprocessor.preprocess_for_tts(
@@ -404,22 +417,23 @@ def generate_speech(
 
     # Determine if Sarvam AI should be used:
     can_use_sarvam = False
-    if sarvam_key and active_engine in ["sarvam", "sarvam_ai", "arjun", "auto", "smart"]:
+    if sarvam_key and active_engine in ["sarvam", "sarvam_ai", "arjun", "auto", "smart", "shubh"]:
         can_use_sarvam = True
 
-    default_astrologer_sp = os.getenv("SARVAM_SPEAKER", SARVAM_SPEAKER or "shubh_hi_devotional").strip()
-    speaker_choice = default_astrologer_sp if is_astrologer else "ratan_hi_latenight_warm"
+    default_astrologer_sp = os.getenv("SARVAM_SPEAKER", SARVAM_SPEAKER or "shubh").strip()
+    speaker_choice = default_astrologer_sp if is_astrologer else "shubh"
     if voice and (any(k in voice.lower() for k in ["arjun", "shubh", "subh", "sunny", "anand", "ratan", "ishita", "girish"]) or voice.startswith("sarvam:")):
         speaker_choice = voice.split(":")[-1] if ":" in voice else voice
     elif default_astrologer_sp:
         speaker_choice = default_astrologer_sp
 
-    sarvam_pace = 1.05 if is_astrologer else float(os.getenv("SARVAM_PACE", SARVAM_PACE or "1.05"))
+    sarvam_pace = float(os.getenv("SARVAM_PACE", SARVAM_PACE or "1.20"))
+    sarvam_model = os.getenv("SARVAM_MODEL", SARVAM_MODEL or "bulbul:v3").strip()
     chosen_voice = raw_voice if (raw_voice and ("Neural" in raw_voice or is_astrologer)) else get_recommended_voice(clean_text)
 
     # 1. Content-Hashed Audio Caching (Idempotent Audio Generation)
     effective_engine = "sarvam" if can_use_sarvam else ("edge_neural_mastered" if is_astrologer else "edge_neural")
-    effective_voice_id = speaker_choice if can_use_sarvam else chosen_voice
+    effective_voice_id = f"{speaker_choice}_{sarvam_model}" if can_use_sarvam else chosen_voice
     audio_hash = AudioQualityValidator.compute_audio_hash(
         text=clean_text,
         voice=effective_voice_id,
@@ -442,7 +456,7 @@ def generate_speech(
         )
         if is_valid:
             logger.info(f"Reusing validated audio cache ({output_path.name}, duration={q_metrics['duration']}s, WPM={q_metrics.get('estimated_wpm')})")
-            reported_voice = f"Sarvam AI ({speaker_choice})" if can_use_sarvam else ("Vedic Astrologer (Baritone Pandit)" if is_astrologer else chosen_voice)
+            reported_voice = f"Sarvam AI ({speaker_choice}, {sarvam_model}, {sarvam_pace}x)" if can_use_sarvam else ("Vedic Astrologer (Baritone Pandit)" if is_astrologer else chosen_voice)
             return {
                 "audio_path": str(output_path),
                 "duration": q_metrics["duration"],
@@ -454,14 +468,14 @@ def generate_speech(
 
     if can_use_sarvam:
         try:
-            logger.info(f"Synthesizing authentic Indic voice with Sarvam AI (Speaker: {speaker_choice}, Pace: {sarvam_pace})...")
-            out_p, dur, sents = generate_sarvam_speech(clean_text, output_path, speaker=speaker_choice, pace=sarvam_pace)
+            logger.info(f"Synthesizing authentic Indic voice with Sarvam AI (Speaker: {speaker_choice}, Model: {sarvam_model}, Pace: {sarvam_pace})...")
+            out_p, dur, sents = generate_sarvam_speech(clean_text, output_path, speaker=speaker_choice, model=sarvam_model, pace=sarvam_pace)
             _, q_metrics, _ = AudioQualityValidator.validate_audio_file(out_p, expected_text=clean_text)
             return {
                 "audio_path": str(out_p),
                 "duration": dur,
                 "sentences": sents,
-                "voice": f"Sarvam AI ({speaker_choice})",
+                "voice": f"Sarvam AI ({speaker_choice}, {sarvam_model}, {sarvam_pace}x)",
                 "engine": "sarvam",
                 "quality_metrics": q_metrics,
             }

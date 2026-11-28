@@ -98,11 +98,12 @@ def test_sarvam_subh_speaker_and_bulbul_v4_mapping(tmp_path):
                 assert payload["speaker"] == "shubh_hi_devotional"
                 assert payload["model"] == "bulbul:v4-flash"
 
-                # Test 'astrologer' mapped to shubh_hi_devotional
+                # Test 'astrologer' mapped to shubh_hi_devotional in bulbul v4
                 generate_sarvam_speech(
                     "सूर्य और शनि का प्रभाव जानें",
                     tmp_path / "test_astrologer.wav",
                     speaker="astrologer",
+                    model="bulbul v4",
                 )
                 assert captured_payloads[1]["speaker"] == "shubh_hi_devotional"
 

@@ -385,11 +385,13 @@ class DailyAlgorithmPublisher:
         voice_mode = os.getenv("VOICE_MODE", "smart").lower().strip()
         voice_engine = os.getenv("VOICE_ENGINE", "sarvam").lower().strip()
         sarvam_key = os.getenv("SARVAM_API_KEY", "").strip()
-        sarvam_speaker = os.getenv("SARVAM_SPEAKER", "shubh_hi_devotional").strip()
+        sarvam_speaker = os.getenv("SARVAM_SPEAKER", "shubh").strip()
+        sarvam_model = os.getenv("SARVAM_MODEL", "bulbul:v3").strip()
+        sarvam_pace = float(os.getenv("SARVAM_PACE", "1.20"))
         gender = os.getenv("VOICE_GENDER", "male").lower().strip()
         smart_lang, smart_voice, script_mode = determine_smart_voice(topic=topic, voice_mode=voice_mode, gender=gender)
 
-        if voice_engine in ["sarvam", "sarvam_ai"] and sarvam_key:
+        if voice_engine in ["sarvam", "sarvam_ai"]:
             active_lang = "Hinglish" if voice_mode in ["hindi", "hi", "smart", "hinglish"] else "English"
             active_voice = voice or f"sarvam:{sarvam_speaker}"
         elif voice_mode in ["english", "en"]:
@@ -397,7 +399,7 @@ class DailyAlgorithmPublisher:
             active_voice = voice or ("en-IN-PrabhatNeural" if gender == "male" else "en-IN-NeerjaNeural")
         else:
             active_lang = "Hinglish" if "hindi" in smart_lang.lower() or "hinglish" in smart_lang.lower() else smart_lang
-            active_voice = voice or smart_voice or "astrologer"
+            active_voice = voice or smart_voice or f"sarvam:{sarvam_speaker}"
 
         print(f" -> Voice Engine / Voice: {voice_engine.upper()} -> {active_lang} ({active_voice})")
 
