@@ -139,7 +139,7 @@ class Engine3D:
         # e.g., sentences with spaces, punctuation, or descriptive English prose.
         words = val.split()
         if len(words) > 2 or any(c in val for c in [",", ".", ";", ":", "!", "?", '"', "'", "(", ")"]):
-            logger.warning(
+            logger.debug(
                 f"[Engine3D] Rejected natural-language description as 3D object type: '{val[:60]}...'. "
                 f"Falling back to intentional niche default: '{niche_fallback}'."
             )
@@ -148,7 +148,7 @@ class Engine3D:
         # Check for common prose stop words in short strings (e.g. "a planet", "the chart")
         stop_words = {"a", "an", "the", "in", "on", "at", "to", "for", "with", "from", "by", "of"}
         if any(w.lower() in stop_words for w in words):
-            logger.warning(
+            logger.debug(
                 f"[Engine3D] Rejected phrase with stop words as 3D object type: '{val}'. "
                 f"Falling back to intentional niche default: '{niche_fallback}'."
             )
@@ -171,7 +171,7 @@ class Engine3D:
                 return valid_obj
 
         # If unsupported / unknown, use intentional niche-specific fallback
-        logger.warning(
+        logger.debug(
             f"[Engine3D] Unrecognized 3D object type '{val}'. "
             f"Using intentional niche fallback '{niche_fallback}' for niche '{adapter.niche_id}'."
         )

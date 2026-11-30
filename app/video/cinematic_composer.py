@@ -845,6 +845,11 @@ def create_cinematic_reel_video(
     else:
         # STRICT MANDATE: Purge old intermediate b-roll and frame renders before starting fresh generation
         DynamicVisualEngine.purge_old_generated_images()
+        # Propagate niche into scenes if present in script_data
+        script_niche = script_data.get("niche", "")
+        for sc in scenes:
+            if not sc.get("niche") and script_niche:
+                sc["niche"] = script_niche
         # Plan visuals for all scenes enforcing diversity, emotion detection, and script intelligence
         from app.video.scene_visual_planner import SceneVisualPlanner
         reel_plans = SceneVisualPlanner.plan_reel_visuals(scenes=scenes, topic=topic)
