@@ -76,6 +76,20 @@ def inspect_rendered_mp4(mp4_path: Path, expected_duration: float, expected_widt
     print(f"     Motion Mean Diff: {mean_motion:.3f} (min: {min_motion:.3f}, max: {max_motion:.3f})")
     print(f"     Frozen Frames: {identical_frame_count} / {read_frames}")
 
+    return {
+        "file": mp4_path.name,
+        "resolution": f"{width}x{height}",
+        "frames": read_frames,
+        "fps": fps,
+        "duration_seconds": round(duration_calc, 2),
+        "file_size_kb": round(file_size / 1024, 1),
+        "mean_motion_diff": round(float(mean_motion), 3),
+        "min_motion_diff": round(float(min_motion), 3),
+        "max_motion_diff": round(float(max_motion), 3),
+        "frozen_frames": identical_frame_count,
+        "status": "PASSED",
+    }
+
 
 def render_all_samples():
     print("=== RENDERING REAL 3D SAMPLE MP4s AND INSPECTING ===")
@@ -127,6 +141,7 @@ def render_all_samples():
         },
     ]
 
+    qc_results = []
     for s in samples:
         out_file = SAMPLE_OUT_DIR / s["name"]
         print(f"\nRendering {s['name']} ({s['niche']})...")
@@ -154,8 +169,27 @@ def render_all_samples():
         )
 
         # Inspect rendered MP4
-        inspect_rendered_mp4(out_file, expected_duration=s["duration"], expected_width=720, expected_height=1280)
+        report = inspect_rendered_mp4(out_file, expected_duration=s["duration"], expected_width=720, expected_height=1280)
+        report["niche"] = s["niche"]
+        report["primary_3d_object"] = s["visual_spec"]["object_3d_type"]
+        report["camera_motion"] = s["visual_spec"]["camera_motion"]
+        qc_results.append(report)
 
+    # Save QC Report JSON and Markdown
+    import json
+    json_path = SAMPLE_OUT_DIR / "qc_report.json"
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(qc_results, f, indent=2)
+
+    md_path = SAMPLE_OUT_DIR / "qc_report.md"
+    with open(md_path, "w", encoding="utf-8") as f:
+        f.write("# 3D Multi-Niche Rendering Quality Control (QC) Report\n\n")
+        f.write("| Sample File | Niche | 3D Object | Camera Motion | Resolution | FPS | Frames | Size (KB) | Mean Motion Diff | Frozen Frames | QC Status |\n")
+        f.write("|---|---|---|---|---|---|---|---|---|---|---|\n")
+        for r in qc_results:
+            f.write(f"| `{r['file']}` | {r['niche']} | `{r['primary_3d_object']}` | `{r['camera_motion']}` | {r['resolution']} | {r['fps']} | {r['frames']} | {r['file_size_kb']} | {r['mean_motion_diff']} | {r['frozen_frames']} | **{r['status']}** |\n")
+
+    print(f"\n[QC] QC reports saved to {json_path} and {md_path}")
     print("\n=== ALL 3 SAMPLE MP4 VIDEOS SUCCESSFULLY RENDERED & RIGOROUSLY INSPECTED ===")
 
 

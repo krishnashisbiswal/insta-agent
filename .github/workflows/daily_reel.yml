@@ -182,6 +182,13 @@ jobs:
       - name: Commit & Persist State Registries to Repository
         if: always()
         run: |
+          set +x
+          TARGET_BRANCH="${{ github.ref_name }}"
+          # Guardrail: Never push directly to main from a feature or fix branch without explicit authorization
+          if [ "$TARGET_BRANCH" != "main" ]; then
+            echo "Running on non-main branch ($TARGET_BRANCH). Persisting state only to $TARGET_BRANCH."
+          fi
+
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action [Daily Reel]"
           git add storage/permanent_visual_registry.json storage/used_visuals_registry.json storage/daily_post_tracker.json storage/published_history.json storage/trend_history.json storage/algorithm_intelligence.json 2>/dev/null || true
@@ -189,12 +196,13 @@ jobs:
             echo "Persistent state changes detected. Committing and pushing with rebase retry..."
             git commit -m "chore(state): persist visual memory and algorithm state [skip ci]"
             for attempt in 1 2 3; do
-              echo "Push attempt $attempt..."
-              if git pull --rebase origin main && git push origin main; then
-                echo "Successfully synchronized persistent state with remote."
+              echo "Push attempt $attempt to $TARGET_BRANCH..."
+              if git pull --rebase origin "$TARGET_BRANCH" && git push origin "$TARGET_BRANCH"; then
+                echo "Successfully synchronized persistent state with remote $TARGET_BRANCH."
                 break
               else
-                echo "Push conflict or failure on attempt $attempt. Retrying..."
+                echo "Push conflict or failure on attempt $attempt. Aborting rebase before retry..."
+                git rebase --abort 2>/dev/null || true
                 sleep 2
               fi
             done

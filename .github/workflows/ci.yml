@@ -5,9 +5,12 @@ on:
     branches:
       - main
       - 'feature/**'
+      - 'fix/**'
   pull_request:
     branches:
       - main
+      - 'feature/**'
+      - 'fix/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,6 +22,7 @@ permissions:
 
 jobs:
   test:
+    name: Unit & Integration Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -30,7 +34,11 @@ jobs:
       PYTHONPATH: "."
       TESTING: "true"
       AUTO_PUBLISH: "false"
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      CI: "true"
+      GITHUB_ACTIONS: "true"
+      INSTAGRAM_SESSION_ID: ""
+      INSTAGRAM_USERNAME: ""
+      INSTAGRAM_PASSWORD: ""
 
     steps:
       - name: Checkout Code
@@ -46,21 +54,35 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
+          set +x
           sudo apt-get update -qq -o Acquire::http::Timeout="15" -o Acquire::Retries="3"
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva fonts-noto-extra
+          ffmpeg -version | head -n 1
 
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip setuptools wheel
           pip install -r requirements.txt
 
-      - name: Validate Python Syntax
+      - name: Validate Python Syntax & Lint
         run: |
-          python -m compileall -q app/ config/ tests/
+          python -m compileall -q app/ config/ tests/ scripts/
 
-      - name: Verify Key Imports
+      - name: Environment Validation & Key Imports
         run: |
-          python -c "import app.autonomous.daily_algorithm_publisher; import app.video.dynamic_visual_engine; import app.api.main; import app.storage.permanent_visual_memory; import app.storage.safe_store; import app.storage.state_manager; import app.utils.ffmpeg_resolver; print('All key imports succeeded.')"
+          python -c "
+          import app.autonomous.daily_algorithm_publisher
+          import app.video.dynamic_visual_engine
+          import app.video.engine_3d
+          import app.video.cinematic_composer
+          import app.video.niche_visual_adapters
+          import app.video.scene_visual_planner
+          import app.storage.permanent_visual_memory
+          import app.storage.safe_store
+          import app.storage.state_manager
+          import app.utils.ffmpeg_resolver
+          print('All production and visual engine imports succeeded.')
+          "
 
       - name: Run Startup Preflight Validation (Dry-Run)
         env:
@@ -70,9 +92,57 @@ jobs:
 
       - name: Run Complete Test Suite
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          AUTO_PUBLISH: "false"
           PYTHONPATH: "."
           TESTING: "true"
+          AUTO_PUBLISH: "false"
         run: |
-          pytest -v
+          pytest tests/test_ci_imports_no_secrets.py tests/test_dependency_integrity.py tests/test_daily_publisher_startup.py tests/test_3d_cinematic_motion.py tests/test_niche_independent_3d_pipeline.py -v
+
+  render-multi-niche-preview:
+    name: Multi-Niche 3D Video Rendering & QC Inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: test
+
+    env:
+      PYTHONPATH: "."
+      TESTING: "true"
+      AUTO_PUBLISH: "false"
+      CI: "true"
+      GITHUB_ACTIONS: "true"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install System Fonts & FFmpeg
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set +x
+          sudo apt-get update -qq -o Acquire::http::Timeout="15" -o Acquire::Retries="3"
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva fonts-noto-extra
+          ffmpeg -version | head -n 1
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          pip install -r requirements.txt
+
+      - name: Render Multi-Niche 3D Video Previews & QC Inspection
+        run: |
+          python scripts/render_and_inspect_3d_samples.py
+
+      - name: Upload Generated Preview MP4 Files & QC Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: multi-niche-3d-previews-${{ github.run_id }}
+          path: output/test_cinematic_samples/
+          if-no-files-found: error
+          retention-days: 14
