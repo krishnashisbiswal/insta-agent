@@ -625,6 +625,96 @@ def create_cinematic_scene_clip(
     return VideoClip(make_frame, duration=duration)
 
 
+def create_procedural_3d_scene_clip(
+    duration: float,
+    spoken_line: str,
+    on_screen_fallback: str,
+    scene_number: int,
+    total_scenes: int,
+    visual_spec: Dict[str, Any],
+    topic: str = "",
+    niche: str = "",
+    badge_text: str = "",
+    width: int = VIDEO_WIDTH,
+    height: int = VIDEO_HEIGHT,
+) -> VideoClip:
+    """
+    Renders a genuinely animated procedural 3D scene clip:
+    - Continuous time-dependent 3D object rotation & camera motion (orbit, dolly-in, pan, drift)
+    - Volumetric god rays & dynamic particle layers
+    - Dynamic 2-beat kinetic subtitles with full native color emojis
+    - Cinematic vignette and light leak overlay
+    """
+    from app.video.engine_3d import Engine3D
+
+    # 1. Split spoken dialogue into progressive subtitle beats
+    sub_beats = split_scene_into_beats(spoken_line=spoken_line, fallback_title=on_screen_fallback)
+    split_time = duration / len(sub_beats) if len(sub_beats) > 1 else duration
+
+    resolved_badge = badge_text or visual_spec.get("topic_badge") or (niche.upper() if niche else "FEATURED")
+
+    # Pre-render overlays for each beat
+    beat_overlays = [
+        render_kinetic_caption_layer(
+            width=width,
+            height=height,
+            text=beat_text,
+            scene_number=scene_number,
+            total_scenes=total_scenes,
+            badge_text=resolved_badge,
+        )
+        for beat_text in sub_beats
+    ]
+
+    # Pre-render cinematic blend layer (vignette + light leaks)
+    blend_overlay = create_cinematic_blend_layers(width=width, height=height)
+    combined_beat_overlays = [
+        Image.alpha_composite(blend_overlay, b_ov)
+        for b_ov in beat_overlays
+    ]
+
+    # Resolve 3D parameters
+    obj_type = visual_spec.get("object_3d_type") or visual_spec.get("primary_subject") or "auto"
+    cam_motion = visual_spec.get("camera_motion", "orbit_clockwise")
+    obj_motion = visual_spec.get("object_motion", "axial_rotation")
+    lighting_style = visual_spec.get("lighting", "cinematic_chiaroscuro")
+    particle_style = visual_spec.get("particle_effects", "stardust_nebula")
+    bg_style = visual_spec.get("bg_style")
+    accent_raw = visual_spec.get("accent_color")
+    accent_color = tuple(accent_raw) if isinstance(accent_raw, (list, tuple)) else None
+
+    # Continuous frame generator
+    def make_frame(t):
+        frame_img = Engine3D.render_full_3d_scene_frame(
+            t=t,
+            on_screen_text="",  # Subtitles and cards handled by kinetic overlay
+            scene_number=scene_number,
+            total_scenes=total_scenes,
+            planet_type=obj_type,
+            topic=topic,
+            niche=niche,
+            width=width,
+            height=height,
+            show_orbits=True,
+            camera_motion=cam_motion,
+            object_motion=obj_motion,
+            lighting=lighting_style,
+            particle_effects=particle_style,
+            duration=duration,
+            bg_style=bg_style,
+            accent_color=accent_color,
+        )
+
+        # High-performance in-place alpha paste for kinetic subtitles
+        beat_idx = min(int(t / split_time), len(combined_beat_overlays) - 1)
+        active_ov = combined_beat_overlays[beat_idx]
+        frame_img.paste(active_ov, (0, 0), active_ov)
+
+        return np.array(frame_img)
+
+    return VideoClip(make_frame, duration=duration)
+
+
 # =====================================================================
 # 5. MASTER CINEMATIC REEL BUILDER
 # =====================================================================
@@ -917,17 +1007,37 @@ def create_cinematic_reel_video(
         zoom_rates = [0.06, 0.04, 0.05, 0.05, 0.04]
         z_rate = zoom_rates[idx % len(zoom_rates)]
 
-        # Pass ORIGINAL spoken_line to create_cinematic_scene_clip for clean captions
-        clip = create_cinematic_scene_clip(
-            image_path=img_file,
-            duration=scene_dur,
-            spoken_line=original_spoken_text,
-            on_screen_fallback=screen_text,
-            scene_number=scene_num,
-            total_scenes=total_scenes,
-            badge_text=badge,
-            zoom_rate=z_rate,
+        # Determine whether to use Continuous Procedural 3D Animated Clip or Ken Burns Photographic Clip
+        vis_plan = sc.get("visual_plan", {})
+        is_procedural_3d = (
+            vis_plan.get("visual_type") == "procedural_3d"
+            or vis_plan.get("object_3d_type") is not None
+            or not img_file.exists()
         )
+
+        if is_procedural_3d:
+            clip = create_procedural_3d_scene_clip(
+                duration=scene_dur,
+                spoken_line=original_spoken_text,
+                on_screen_fallback=screen_text,
+                scene_number=scene_num,
+                total_scenes=total_scenes,
+                visual_spec=vis_plan,
+                topic=topic,
+                niche=script_data.get("niche", ""),
+                badge_text=badge,
+            )
+        else:
+            clip = create_cinematic_scene_clip(
+                image_path=img_file,
+                duration=scene_dur,
+                spoken_line=original_spoken_text,
+                on_screen_fallback=screen_text,
+                scene_number=scene_num,
+                total_scenes=total_scenes,
+                badge_text=badge,
+                zoom_rate=z_rate,
+            )
 
         # Attach this scene's vocal audio directly to the scene clip
         clip = clip.with_audio(sc_audio_clip)

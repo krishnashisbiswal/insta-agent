@@ -76,6 +76,18 @@ class SceneVisualPlan:
     fallback_generation_prompt: str = ""
     used_fingerprints: List[str] = field(default_factory=list)
     validation_passed: bool = False
+    # 15 Structured Scene-Driven Visual Instructions (Production Architecture)
+    visual_type: str = "procedural_3d"
+    _primary_subject: str = ""
+    secondary_subjects: List[str] = field(default_factory=list)
+    niche: str = "generic"
+    scene_description: str = ""
+    camera_motion: str = "orbit_clockwise"
+    object_motion: str = "axial_rotation"
+    particle_effects: str = "stardust_nebula"
+    duration: float = 4.0
+    transition: str = "fade"
+    asset_requirements: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
@@ -83,6 +95,22 @@ class SceneVisualPlan:
         d["scene_id"] = self.scene_idx + 1 if isinstance(self.scene_idx, int) else 1
         d["narration"] = self.exact_narration
         d["core_meaning"] = self.core_meaning
+        # 15 Structured Visual Instructions
+        d["visual_type"] = self.visual_type
+        d["primary_subject"] = self.primary_subject
+        d["secondary_subjects"] = self.secondary_subjects
+        d["niche"] = self.niche
+        d["scene_description"] = self.scene_description or self.visual_concept or self.core_meaning
+        d["environment"] = self.environment
+        d["camera_motion"] = self.camera_motion
+        d["object_motion"] = self.object_motion
+        d["lighting"] = self.lighting
+        d["particle_effects"] = self.particle_effects
+        d["color_palette"] = self.color_palette
+        d["mood"] = self.mood
+        d["duration"] = self.duration or self.estimated_duration
+        d["transition"] = self.transition
+        d["asset_requirements"] = self.asset_requirements
         d["emotion"] = self.emotion or self.mood
         d["emotion_intensity"] = self.emotion_intensity
         d["viewer_feeling"] = self.viewer_feeling
@@ -90,10 +118,7 @@ class SceneVisualPlan:
         d["visual_metaphor"] = self.visual_metaphor
         d["subject"] = self.main_subject
         d["action"] = self.subject_action
-        d["environment"] = self.environment
         d["composition"] = self.composition
-        d["lighting"] = self.lighting
-        d["color_palette"] = self.color_palette
         d["camera_angle"] = self.camera_angle or self.camera_framing
         d["continuity_notes"] = self.continuity_notes or self.continuity_requirements
         d["image_prompt"] = self.image_prompt or self.generation_prompt
@@ -121,7 +146,11 @@ class SceneVisualPlan:
 
     @property
     def primary_subject(self) -> str:
-        return self.main_subject
+        return self._primary_subject or self.main_subject
+
+    @primary_subject.setter
+    def primary_subject(self, val: str):
+        self._primary_subject = val
 
     @property
     def action(self) -> str:
@@ -846,6 +875,12 @@ class SceneVisualPlanner:
         # Resolve script-first semantic intent and strategies
         semantic_info = cls.resolve_semantic_strategies(narration=scene_text, topic=topic)
 
+        # Resolve niche visual adapter specification
+        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+        niche_ident = scene_dict.get("niche") or topic
+        adapter = NicheVisualAdapterRegistry.get_adapter(niche_ident)
+        ad_spec = adapter.resolve_scene_visual(scene_dict, topic, scene_idx, total_scenes)
+
         plan = SceneVisualPlan(
             scene_id=scene_id,
             scene_idx=scene_idx,
@@ -885,6 +920,17 @@ class SceneVisualPlanner:
             used_fingerprints=[],
             validation_passed=False,
             is_valid=True,
+            visual_type=ad_spec.visual_type,
+            _primary_subject=primary_subject or ad_spec.primary_subject,
+            secondary_subjects=ad_spec.secondary_subjects,
+            niche=adapter.niche_id,
+            scene_description=ad_spec.scene_description or spec.visual_concept,
+            camera_motion=ad_spec.camera_motion,
+            object_motion=ad_spec.object_motion,
+            particle_effects=ad_spec.particle_effects,
+            duration=est_duration,
+            transition=ad_spec.transition,
+            asset_requirements=ad_spec.asset_requirements,
         )
         return cls.validate_and_repair_plan(plan)
 

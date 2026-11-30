@@ -751,6 +751,34 @@ class DynamicVisualEngine:
         # Topic provides only a fallback if the scene text is entirely empty.
         active_context = scene_txt if any(c.isalnum() for c in scene_txt) else topic_lower
 
+        # NICHE ISOLATION: Non-astrology niches must NEVER receive astrology assets!
+        niche_candidate = scene_dict.get("niche") or topic_lower
+        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+        adapter = NicheVisualAdapterRegistry.get_adapter(niche_candidate)
+        if adapter.niche_id != "astrology_spirituality":
+            spec = adapter.resolve_scene_visual(scene_dict, topic, scene_idx, total_scenes)
+            from app.video.engine_3d import Engine3D
+            rendered_frame = Engine3D.render_full_3d_scene_frame(
+                t=0.0,
+                on_screen_text=scene_dict.get("on_screen_text", ""),
+                scene_number=scene_idx + 1,
+                total_scenes=total_scenes,
+                planet_type=spec.object_3d_type or "abstract_geometry_3d",
+                topic=topic,
+                niche=adapter.niche_name,
+                camera_motion=spec.camera_motion,
+                object_motion=spec.object_motion,
+                lighting=spec.lighting,
+                particle_effects=spec.particle_effects,
+                bg_style=spec.bg_style,
+                accent_color=spec.accent_color,
+                width=width,
+                height=height,
+            )
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            rendered_frame.save(out_path, quality=95)
+            return out_path
+
         calc_seed = seed if seed is not None else int(time.time() * 1000000) % 999999
         rng = random.Random(calc_seed)
 
@@ -997,6 +1025,35 @@ class DynamicVisualEngine:
         scene_txt = f"{spoken} {on_screen} {vis_desc}".lower()
         # Narration is the primary authority; topic must never override narration meaning
         full_context = scene_txt if any(c.isalnum() for c in scene_txt) else (topic or "").lower()
+
+        # NICHE ISOLATION: Non-astrology niches must NEVER receive astrology assets!
+        niche_candidate = scene_dict.get("niche") or full_context
+        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+        adapter = NicheVisualAdapterRegistry.get_adapter(niche_candidate)
+        if adapter.niche_id != "astrology_spirituality":
+            spec = adapter.resolve_scene_visual(scene_dict, topic, scene_idx, total_scenes)
+            from app.video.engine_3d import Engine3D
+            rendered_frame = Engine3D.render_full_3d_scene_frame(
+                t=0.0,
+                on_screen_text=scene_dict.get("on_screen_text", ""),
+                scene_number=scene_idx + 1,
+                total_scenes=total_scenes,
+                planet_type=spec.object_3d_type or "abstract_geometry_3d",
+                topic=topic,
+                niche=adapter.niche_name,
+                camera_motion=spec.camera_motion,
+                object_motion=spec.object_motion,
+                lighting=spec.lighting,
+                particle_effects=spec.particle_effects,
+                bg_style=spec.bg_style,
+                accent_color=spec.accent_color,
+            )
+            target_file.parent.mkdir(parents=True, exist_ok=True)
+            rendered_frame.save(target_file, quality=95)
+            cls.register_used_image(target_file)
+            if used_images is not None:
+                used_images.add(target_file)
+            return target_file
 
         # 1. Identify Topic Category & Specific Master Entity
         curated_master_plate: Optional[Path] = None

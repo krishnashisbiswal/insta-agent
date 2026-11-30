@@ -38,7 +38,7 @@ concurrency:
 
 # Least-privilege permissions: read access to contents and actions artifacts
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -178,6 +178,29 @@ jobs:
           path: |
             storage/
           key: insta-agent-state-${{ github.run_id }}
+
+      - name: Commit & Persist State Registries to Repository
+        if: always()
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action [Daily Reel]"
+          git add storage/permanent_visual_registry.json storage/used_visuals_registry.json storage/daily_post_tracker.json storage/published_history.json storage/trend_history.json storage/algorithm_intelligence.json 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            echo "Persistent state changes detected. Committing and pushing with rebase retry..."
+            git commit -m "chore(state): persist visual memory and algorithm state [skip ci]"
+            for attempt in 1 2 3; do
+              echo "Push attempt $attempt..."
+              if git pull --rebase origin main && git push origin main; then
+                echo "Successfully synchronized persistent state with remote."
+                break
+              else
+                echo "Push conflict or failure on attempt $attempt. Retrying..."
+                sleep 2
+              fi
+            done
+          else
+            echo "No changes in persistent state files to commit."
+          fi
 
       - name: Save Generated Reel Package and Runtime State as Artifact
         if: always()

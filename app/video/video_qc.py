@@ -18,6 +18,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageStat
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -216,6 +217,22 @@ class VideoQualityControl:
                 if dark_count >= max(2, num_samples - 1):
                     black_frames = True
                     errors.append(f"Black frames detected: {dark_count}/{len(sample_times)} sampled frames are completely dark.")
+                # Motion and frozen frames inspection across consecutive sampled frames
+                if len(sampled_frames) >= 2 and (expected_scenes is None or expected_scenes > 1):
+                    frozen_pairs = 0
+                    for i in range(len(sampled_frames) - 1):
+                        arr_a = np.array(sampled_frames[i]).astype(float)
+                        arr_b = np.array(sampled_frames[i + 1]).astype(float)
+                        frame_diff = np.mean(np.abs(arr_a - arr_b))
+                        if frame_diff < 0.1:
+                            frozen_pairs += 1
+                    if frozen_pairs > 0 and frozen_pairs == len(sampled_frames) - 1:
+                        errors.append(f"Frozen video detected: {frozen_pairs} consecutive frame pairs showed zero animation or motion variance.")
+                        checks["motion_variance_valid"] = False
+                    else:
+                        checks["motion_variance_valid"] = True
+                else:
+                    checks["motion_variance_valid"] = True
         except Exception as exc:
             corrupt_frames = True
             errors.append(f"Error sampling video frames: {exc}")

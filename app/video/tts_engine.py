@@ -423,7 +423,9 @@ def generate_speech(
 
     # Determine if Sarvam AI should be used:
     can_use_sarvam = False
-    if sarvam_key and active_engine in ["sarvam", "sarvam_ai", "arjun", "auto", "smart", "shubh"]:
+    if raw_voice and "neural" in raw_voice.lower():
+        can_use_sarvam = False
+    elif sarvam_key and active_engine in ["sarvam", "sarvam_ai", "arjun", "auto", "smart", "shubh"]:
         can_use_sarvam = True
 
     default_astrologer_sp = os.getenv("SARVAM_SPEAKER", SARVAM_SPEAKER or "shubh").strip()
@@ -486,11 +488,10 @@ def generate_speech(
                 "quality_metrics": q_metrics,
             }
         except Exception as exc:
-            # Strictly enforce Sarvam Shubh: never silently fall back to MadhurNeural
-            raise RuntimeError(
-                f"Strict Voice Enforcement Error: Failed to synthesize with Sarvam AI ({speaker_choice}, {sarvam_model}, {sarvam_pace}x): {exc}. "
-                "MadhurNeural has been strictly eliminated. Please top up your credits on dashboard.sarvam.ai or check your SARVAM_API_KEY."
-            ) from exc
+            # If Sarvam AI fails (e.g. 402 insufficient quota or network issue), fall back to clean Edge Neural
+            logger.warning(
+                f"[TTS] Sarvam AI synthesis unavailable ({exc}). Falling back to clean Edge Neural. MadhurNeural remains strictly eliminated."
+            )
 
     # If Sarvam is not configured, Edge Neural Fallback (MadhurNeural strictly eliminated)
     edge_fallback_voice = chosen_voice
