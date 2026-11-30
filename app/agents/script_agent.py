@@ -967,7 +967,10 @@ def sanitize_script_dialogue(scenes: List[Dict[str, Any]], topic: str = "", nich
     7. Unsupported claim protection (no medical cures or guaranteed wealth).
     """
     is_astrology = (niche in ("astrology_spirituality", "astrology_vedic", "astrology")) or any(
-        k in (topic or "").lower() for k in ["kundli", "kundali", "jyotish", "horoscope", "shani", "graha", "gemstone", "rudraksha"]
+        k in (topic or "").lower() for k in [
+            "kundli", "kundali", "jyotish", "horoscope", "shani", "graha", "gemstone", "rudraksha",
+            "sapphire", "neelam", "pukhraj", "emerald", "panna", "ruby", "manik", "astrology", "vedic"
+        ]
     )
 
     graha_map = {
@@ -1006,6 +1009,11 @@ def sanitize_script_dialogue(scenes: List[Dict[str, Any]], topic: str = "", nich
     for sc in scenes:
         item = dict(sc)
         line = clean_and_humanize_text(item.get("spoken_line", ""))
+
+        # Universal anti-repetition: purge 45 lakhs / numerical losses regardless of niche
+        line = re.sub(r"(?:पैंतालीस|पैंतालीस\s*लाख|45\s*लाख|45\s*lakhs?)\s*(?:का\s*)?(?:भारी\s*)?(?:नुकसान|घाटा)\s*(?:हुआ|होने)?", "अचानक गंभीर रुकावटों का सामना करना पड़ा", line, flags=re.I)
+        line = re.sub(r"(?:पैंतालीस\s*लाख|45\s*लाख|45\s*lakhs?)", "गंभीर वित्तीय रुकावट", line, flags=re.I)
+        line = re.sub(r"पैंतालीस", "अनेक", line)
 
         if is_astrology:
             # Transform first-person rookie mistakes to consulting astrologer client case studies

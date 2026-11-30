@@ -426,6 +426,20 @@ class DailyAlgorithmPublisher:
             scene_images=scene_image_paths,
         )
 
+        # Zero Stale Artifact Guard: purge any lingering video/validation report from previous runs
+        stale_video = CONTENT_DIR / "viral_reel_video.mp4"
+        if stale_video.exists():
+            try:
+                stale_video.unlink()
+            except Exception as e:
+                logger.debug(f"Stale video cleanup notice: {e}")
+        stale_val = CONTENT_DIR / "validation.json"
+        if stale_val.exists():
+            try:
+                stale_val.unlink()
+            except Exception as e:
+                logger.debug(f"Stale validation report cleanup notice: {e}")
+
         # 4 & 5. Stage 1: Script-Driven Image Generation & Stage 2: Editing & Composition
         print(f"\n[STEP 4 & 5/6] Generating images based on script info, then executing frame-synchronized editing ({active_voice})...")
         output_filename = f"daily_reel_{datetime.now().strftime('%Y%m%d_%H%M%S')}.mp4"
@@ -766,18 +780,38 @@ class DailyAlgorithmPublisher:
                 "next_window_name": win_name,
             }
 
-        # Produce today's high-retention reel
-        result = self.produce_trending_reel(
-            dry_run=dry_run,
-            topic_override=topic,
-            category=category,
-        )
+        # Produce today's high-retention reel with inter-process mutual exclusion
+        from filelock import FileLock, Timeout
+        exec_lock_path = STORAGE_DIR / "daily_publisher_execution.lock"
+        try:
+            with FileLock(str(exec_lock_path), timeout=5):
+                # Double-check inside lock to eliminate race conditions
+                if not force and not dry_run and self.has_posted_today(tz=tz):
+                    secs, win_name, nxt = seconds_until_next_optimal(tz)
+                    return {
+                        "status": "already_posted_today",
+                        "publishing_outcome": "ALREADY_PUBLISHED",
+                        "next_post_time": str(nxt),
+                    }
 
-        # Record in daily tracker ONLY if live published with confirmed media_id and verified outcome
-        if not dry_run and result.get("publishing_outcome") == "PUBLISHED_VERIFIED" and result.get("instagram_upload", {}).get("media_id"):
-            self.record_post_today(result, tz=tz)
+                result = self.produce_trending_reel(
+                    dry_run=dry_run,
+                    topic_override=topic,
+                    category=category,
+                )
 
-        return result
+                # Record in daily tracker ONLY if live published with confirmed media_id and verified outcome
+                if not dry_run and result.get("publishing_outcome") == "PUBLISHED_VERIFIED" and result.get("instagram_upload", {}).get("media_id"):
+                    self.record_post_today(result, tz=tz)
+
+                return result
+        except Timeout:
+            logger.warning("[DAILY PUBLISHER] Another publishing execution is already in progress. Concurrency blocked.")
+            return {
+                "status": "concurrent_run_blocked",
+                "publishing_outcome": "CONCURRENT_RUN_BLOCKED",
+                "error": "Concurrent execution prevented by daily_publisher_execution.lock",
+            }
 
     def run_continuous_daemon(self, tz: str = TIMEZONE):
         """
