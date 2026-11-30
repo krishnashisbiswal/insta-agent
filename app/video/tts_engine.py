@@ -138,9 +138,15 @@ async def generate_speech_async(
     clean_text = clean_speech_text(text)
     raw_voice = voice or get_recommended_voice(clean_text)
 
-    is_astrologer = raw_voice in ("astrologer", "vedic_astrologer", "pandit", "guruji") or "astrologer" in raw_voice.lower()
-    if is_astrologer:
-        chosen_voice = "hi-IN-MadhurNeural"
+    is_astrologer = (
+        raw_voice in ("astrologer", "vedic_astrologer", "pandit", "guruji", "shubh", "subh")
+        or "astrologer" in raw_voice.lower()
+        or "shubh" in raw_voice.lower()
+        or "subh" in raw_voice.lower()
+        or raw_voice.startswith("sarvam:")
+    )
+    if is_astrologer or "sarvam" in raw_voice.lower() or not raw_voice.endswith("Neural"):
+        chosen_voice = "hi-IN-SwaraNeural"
         if rate in ("+25%", "+0%"):
             rate = "-2%"
         if pitch == "+0Hz":
@@ -480,14 +486,22 @@ def generate_speech(
                 "quality_metrics": q_metrics,
             }
         except Exception as exc:
-            logger.warning(f"Sarvam AI synthesis notice ({exc}). Falling back to Mastered Astrologer Neural voice...")
+            # Strictly enforce Sarvam Shubh: never silently fall back to MadhurNeural
+            raise RuntimeError(
+                f"Strict Voice Enforcement Error: Failed to synthesize with Sarvam AI ({speaker_choice}, {sarvam_model}, {sarvam_pace}x): {exc}. "
+                "MadhurNeural has been strictly eliminated. Please top up your credits on dashboard.sarvam.ai or check your SARVAM_API_KEY."
+            ) from exc
 
-    # High-Fidelity Edge Neural Voice Fallback with Vedic Astrologer Mastering
+    # If Sarvam is not configured, Edge Neural Fallback (MadhurNeural strictly eliminated)
+    edge_fallback_voice = chosen_voice
+    if not edge_fallback_voice or "sarvam" in edge_fallback_voice.lower() or is_astrologer:
+        edge_fallback_voice = "hi-IN-SwaraNeural"
+
     output_path, total_duration, sentences = asyncio.run(
         generate_speech_async(
             text=clean_text,
             output_path=output_path,
-            voice=chosen_voice,
+            voice=edge_fallback_voice,
             rate=eff_rate,
             pitch=eff_pitch,
         )
@@ -497,13 +511,13 @@ def generate_speech(
     if q_issues:
         logger.info(f"Audio quality notice on {output_path.name}: {q_issues}")
 
-    reported_voice = "Vedic Astrologer (Baritone Pandit)" if is_astrologer else chosen_voice
+    reported_voice = f"Edge Neural ({edge_fallback_voice})"
     return {
         "audio_path": str(output_path),
         "duration": total_duration,
         "sentences": sentences,
         "voice": reported_voice,
-        "engine": "edge_neural_mastered" if is_astrologer else "edge_neural",
+        "engine": "edge_neural",
         "quality_metrics": q_metrics,
     }
 

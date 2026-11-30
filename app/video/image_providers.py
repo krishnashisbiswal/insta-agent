@@ -537,37 +537,26 @@ class MockImageProvider(BaseImageProvider):
             target_plate = cinematic_dir / "gemstone_pearl.jpg"
         elif any(k in p_clean for k in ["coral", "moonga", "मूंगा"]):
             target_plate = cinematic_dir / "gemstone_red_coral.jpg"
-        # Priority 2: Specific Celestial Bodies / Planets & Nakshatras
-        elif any(k in p_clean for k in ["saturn", "shani", "शनि"]):
-            target_plate = cinematic_dir / "planet_saturn.jpg"
-        elif any(k in p_clean for k in ["jupiter", "guru", "बृहस्पति"]):
-            target_plate = cinematic_dir / "planet_jupiter.jpg"
-        elif any(k in p_clean for k in ["sun", "surya", "सूर्य"]):
-            target_plate = cinematic_dir / "planet_sun.jpg"
-        elif any(k in p_clean for k in ["mars", "mangal", "मंगल"]):
-            target_plate = cinematic_dir / "planet_mars.jpg"
-        elif any(k in p_clean for k in ["venus", "shukra", "शुक्र"]):
-            target_plate = cinematic_dir / "planet_venus.jpg"
-        elif any(k in p_clean for k in ["mercury", "budh", "बुध"]):
-            target_plate = cinematic_dir / "planet_mercury.jpg"
-        elif any(k in p_clean for k in ["moon", "chandra", "चंद्र"]):
-            target_plate = cinematic_dir / "planet_moon.jpg"
-        elif any(k in p_clean for k in ["rahu", "राहु"]):
-            target_plate = cinematic_dir / "planet_rahu.jpg"
-        elif any(k in p_clean for k in ["ketu", "केतु"]):
-            target_plate = cinematic_dir / "planet_ketu.jpg"
-        elif any(k in p_clean for k in ["nakshatra", "नक्षत्र", "ashwini", "अश्विनी", "constellation", "stars", "celestial", "galaxy", "cosmos"]):
-            target_plate = cinematic_dir / "vedic_astrology_parchment_chart.jpg"
-        # Priority 3: Sacred Symbols, Fire & Altar
-        elif any(k in p_clean for k in ["yantra", "यंत्र", "mandala", "sacred geometry"]):
-            target_plate = cinematic_dir / "sacred_geometric_yantra.jpg"
-        elif any(k in p_clean for k in ["havan", "fire altar", "यज्ञ", "अग्नि", "hawan"]):
-            target_plate = cinematic_dir / "sacred_havan_flame_altar.jpg"
-        elif any(k in p_clean for k in ["temple", "mandir", "sanctum", "oil lamp", "diya", "दीपक"]):
-            target_plate = cinematic_dir / "sacred_temple_oil_lamps.jpg"
-        # Priority 4: Astrological Birth Charts & House Quadrants
-        elif any(k in p_clean for k in ["kundli", "birth chart", "कुंडली", "chart", "house", "भाव", "लग्न"]):
-            target_plate = cinematic_dir / "authentic_vedic_kundli_parchment.jpg"
+        # Priority 2: Specific Celestial Bodies / Planets & 3D Kundli House Scenes
+        # If the scene is about planets or houses/charts, invoke KundliChartGenerator for 3D planets & golden house highlighting
+        elif any(k in p_clean for k in [
+            "kundli", "birth chart", "कुंडली", "house", "भाव", "लग्न", "10th", "7th", "8th", "1st", "2nd", "3rd", "4th", "5th", "6th", "9th", "11th", "12th",
+            "saturn", "shani", "शनि", "jupiter", "guru", "बृहस्पति", "sun", "surya", "सूर्य", "mars", "mangal", "मंगल",
+            "venus", "shukra", "शुक्र", "mercury", "budh", "बुध", "moon", "chandra", "चंद्र", "rahu", "राहु", "ketu", "केतु"
+        ]):
+            from app.video.kundli_chart_generator import KundliChartGenerator
+            try:
+                gen_path = KundliChartGenerator.generate_3d_kundli_planet_scene(
+                    scene_dict=actual_scene_dict,
+                    topic=str(actual_scene_dict.get("topic", kwargs.get("topic", "Astrology Chart"))),
+                    scene_idx=kwargs.get("scene_idx", s_val % 7),
+                )
+                if gen_path and gen_path.exists():
+                    with open(gen_path, "rb") as f:
+                        return f.read()
+            except Exception as e:
+                logger.warning(f"3D Kundli chart generation notice ({e}), using curated plate fallback...")
+                target_plate = cinematic_dir / "authentic_vedic_kundli_parchment.jpg"
         elif any(k in p_clean for k in ["consultation", "परामर्श", "horoscope chart", "reading lamp", "study desk", "scholarly", "guide"]):
             target_plate = cinematic_dir / "astrology_consultation_scroll.jpg"
         else:

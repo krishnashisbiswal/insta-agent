@@ -403,3 +403,165 @@ def test_adversarial_calibration_set_minimizes_false_positives():
     assert false_positives == 0, f"False positives detected: {false_positives}/{len(calibration_cases)}"
     assert fp_rate == 0.0
 
+
+def test_mandatory_emerald_10_cases():
+    """
+    Mandatory Master Prompt Emerald Test Cases:
+    1. Authentic Emerald gemstone macro photograph -> PASS
+    2. Green foliage -> FAIL
+    3. Green fabric -> FAIL
+    4. Green landscape -> FAIL
+    5. Green temple -> FAIL
+    6. Kundli parchment -> FAIL
+    7. Saturn planet -> FAIL
+    8. Blue sapphire -> FAIL
+    9. Unreadable image -> FAIL
+    10. Missing image -> FAIL
+    """
+    from app.video.scene_semantic_contract import SceneSemanticContract
+
+    contract = SceneSemanticContract.build_from_scene(
+        {
+            "spoken_line": "बुध को मजबूत करने के लिए जाम्बियन पन्ना रत्न धारण करना लाभकारी माना जाता है।",
+            "on_screen_text": "PANNA EMERALD",
+            "visual_description": "Macro luxury photograph of certified natural vivid green Emerald gemstone",
+        },
+        scene_idx=0,
+        total_scenes=1,
+    )
+
+    cases = [
+        ("assets/cinematic_broll/gemstone_emerald.jpg", True, "Authentic Emerald gemstone macro photograph"),
+        ("tests/fixtures/adversarial/green_foliage.jpg", False, "Green foliage"),
+        ("tests/fixtures/adversarial/green_fabric.jpg", False, "Green fabric"),
+        ("tests/fixtures/adversarial/green_landscape.jpg", False, "Green landscape"),
+        ("tests/fixtures/adversarial/green_temple.jpg", False, "Green temple"),
+        ("assets/cinematic_broll/authentic_vedic_kundli_parchment.jpg", False, "Kundli parchment"),
+        ("assets/cinematic_broll/planet_saturn.jpg", False, "Saturn planet"),
+        ("assets/cinematic_broll/gemstone_blue_sapphire.jpg", False, "Blue sapphire"),
+        ("tests/fixtures/adversarial/unreadable_corrupt.jpg", False, "Unreadable image"),
+        ("tests/fixtures/adversarial/non_existent_file_xyz.jpg", False, "Missing image"),
+    ]
+
+    for asset_path_str, expected_pass, label in cases:
+        p = Path(asset_path_str)
+        res = contract.validate_asset(image_input=p, asset_identity=p.name)
+        if expected_pass:
+            assert res.overall_accepted is True, f"Expected PASS for {label} ({asset_path_str}), but got FAIL: {res.rejection_reason}"
+        else:
+            assert res.overall_accepted is False, f"Expected FAIL for {label} ({asset_path_str}), but got PASS"
+
+
+def test_mandatory_saturn_7_cases():
+    """
+    Mandatory Master Prompt Saturn Test Cases:
+    1. Actual planet Saturn with visible rings -> PASS
+    2. Black background -> FAIL
+    3. Dark galaxy without Saturn -> FAIL
+    4. Black stone -> FAIL
+    5. Emerald gemstone -> FAIL
+    6. Generic Kundli chart -> FAIL
+    7. Unreadable image -> FAIL
+    """
+    from app.video.scene_semantic_contract import SceneSemanticContract
+
+    contract = SceneSemanticContract.build_from_scene(
+        {
+            "spoken_line": "शनि ग्रह का प्रभाव आपके जीवन में अनुशासन और कर्म का चक्र शुरू करता है।",
+            "on_screen_text": "SHANI SATURN",
+            "visual_description": "Cinematic vertical view of planet Saturn with majestic rings in deep cosmic space",
+        },
+        scene_idx=0,
+        total_scenes=1,
+    )
+
+    cases = [
+        ("assets/cinematic_broll/planet_saturn.jpg", True, "Actual planet Saturn with visible rings"),
+        ("tests/fixtures/adversarial/black_background.jpg", False, "Black background"),
+        ("tests/fixtures/adversarial/dark_galaxy_without_saturn.jpg", False, "Dark galaxy without Saturn"),
+        ("tests/fixtures/adversarial/black_stone.jpg", False, "Black stone"),
+        ("assets/cinematic_broll/gemstone_emerald.jpg", False, "Emerald gemstone"),
+        ("assets/cinematic_broll/authentic_vedic_kundli_parchment.jpg", False, "Generic Kundli chart"),
+        ("tests/fixtures/adversarial/unreadable_corrupt.jpg", False, "Unreadable image"),
+    ]
+
+    for asset_path_str, expected_pass, label in cases:
+        p = Path(asset_path_str)
+        res = contract.validate_asset(image_input=p, asset_identity=p.name)
+        if expected_pass:
+            assert res.overall_accepted is True, f"Expected PASS for {label} ({asset_path_str}), but got FAIL: {res.rejection_reason}"
+        else:
+            assert res.overall_accepted is False, f"Expected FAIL for {label} ({asset_path_str}), but got PASS"
+
+
+def test_additional_semantic_cases_all():
+    """
+    Tests Career/10th house, Marriage/7th house, Jupiter/Pukhraj, Consultation CTA,
+    and multiple subjects in one narration.
+    """
+    from app.video.scene_semantic_contract import SceneSemanticContract
+
+    # 1. Career / 10th house
+    c_career = SceneSemanticContract.build_from_scene(
+        {
+            "spoken_line": "दसवां भाव आपके करियर और कार्यक्षेत्र में सफलता निर्धारित करता है।",
+            "on_screen_text": "CAREER 10TH HOUSE",
+            "visual_description": "Vedic Kundli chart highlighting 10th house Karma Bhava",
+        },
+        scene_idx=1,
+        total_scenes=4,
+    )
+    assert c_career.primary_subject == "10th house karma career"
+    assert "marriage" in [v.lower() for v in c_career.forbidden_visuals]
+    assert "gemstone" in [v.lower() for v in c_career.forbidden_visuals]
+
+    # 2. Marriage / 7th house
+    c_marriage = SceneSemanticContract.build_from_scene(
+        {
+            "spoken_line": "सातवां भाव विवाह और दांपत्य जीवन के संबंधों को दर्शाता है।",
+            "on_screen_text": "MARRIAGE 7TH HOUSE",
+            "visual_description": "Vedic Kundli chart highlighting 7th house Yuvati Bhava",
+        },
+        scene_idx=2,
+        total_scenes=4,
+    )
+    assert c_marriage.primary_subject == "7th house marriage partnership"
+    assert "gemstone" in [v.lower() for v in c_marriage.forbidden_visuals]
+    assert "career desk" in [v.lower() for v in c_marriage.forbidden_visuals]
+
+    # 3. Jupiter / Pukhraj
+    c_pukhraj = SceneSemanticContract.build_from_scene(
+        {
+            "spoken_line": "गुरु को अनुकूल करने के लिए पीला पुखराज धारण करने की सलाह दी जाती है।",
+            "on_screen_text": "PUKHRAJ YELLOW SAPPHIRE",
+            "visual_description": "Macro photograph of natural yellow sapphire gemstone",
+        },
+        scene_idx=2,
+        total_scenes=4,
+    )
+    # Rejects generic chart alone when gemstone is required
+    res_chart = c_pukhraj.validate_asset(
+        image_input="authentic_vedic_kundli_parchment.jpg",
+        asset_identity="authentic_vedic_kundli_parchment.jpg",
+    )
+    assert res_chart.overall_accepted is False
+
+    # 4. Consultation / CTA
+    c_cta = SceneSemanticContract.build_from_scene(
+        {
+            "spoken_line": "अपनी जन्म कुंडली का सटीक विश्लेषण पाने के लिए अभी कमेंट में अपनी जन्म तिथि लिखें या डीएम करें।",
+            "on_screen_text": "DM FOR READING",
+            "visual_description": "Warm Vedic astrologer consultation desk with authentic parchment charts",
+        },
+        scene_idx=3,
+        total_scenes=4,
+    )
+    assert c_cta.primary_subject == "astrologer consultation study"
+    # Rejects deep space planet alone
+    res_saturn = c_cta.validate_asset(
+        image_input="planet_saturn.jpg",
+        asset_identity="planet_saturn.jpg",
+    )
+    assert res_saturn.overall_accepted is False
+
+

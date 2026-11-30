@@ -24,6 +24,7 @@ insta content/*.gif
 insta content/*.mp4
 insta content/*.mp3
 insta content/*.jpg
+insta content/validation.json
 !insta content/.gitkeep
 !insta content/README.md
 !insta content/caption_and_hashtags.txt

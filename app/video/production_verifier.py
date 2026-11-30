@@ -127,9 +127,9 @@ class ProductionVerificationReport:
 
         # AUDIO
         lines.append("\n[3. AUDIO & VOCAL VALIDATION]")
-        lines.append(f" -> Provider:         {self.audio_summary.get('provider', 'Edge Neural / Sarvam AI')}")
-        lines.append(f" -> Voice / Model:    {self.audio_summary.get('voice', 'hi-IN-MadhurNeural')}")
-        lines.append(f" -> Pace / Rate:      {self.audio_summary.get('pace', '1.0x / -2%')}")
+        lines.append(f" -> Provider:         {self.audio_summary.get('provider', 'Sarvam AI')}")
+        lines.append(f" -> Voice / Model:    {self.audio_summary.get('voice', 'sarvam:shubh')}")
+        lines.append(f" -> Pace / Rate:      {self.audio_summary.get('pace', '1.20x')}")
         lines.append(f" -> Duration:         {self.audio_summary.get('duration_seconds', 0.0):.2f}s")
         lines.append(f" -> Estimated WPM:    {self.audio_summary.get('estimated_wpm', 0)}")
         lines.append(f" -> Peak / RMS:       {self.audio_summary.get('peak_dbfs', 'N/A')} dBFS / {self.audio_summary.get('rms_dbfs', 'N/A')} dBFS")
@@ -268,9 +268,9 @@ class ProductionReelVerifier:
 
         # 3. Audio & Vocal Validation
         audio_summary: Dict[str, Any] = {
-            "provider": "Edge-TTS Neural (Native Hindi Astrologer)",
-            "voice": "hi-IN-MadhurNeural",
-            "pace": "1.0x (-2% conversational rate)",
+            "provider": "Sarvam AI Indic Neural Voice",
+            "voice": "sarvam:shubh",
+            "pace": "1.20x",
             "status": "NOT VERIFIED",
         }
         

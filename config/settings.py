@@ -135,7 +135,6 @@ SARVAM_SPEAKER_CANDIDATES = [
 ]
 
 EDGE_VOICE_CANDIDATES = [
-    "hi-IN-MadhurNeural",       # Mastered Vedic Astrologer baritone male
     "hi-IN-SwaraNeural",        # Clear devotional Indian female
     "en-IN-PrabhatNeural",      # Clear conversational Indian English male
     "en-IN-NeerjaExpressiveNeural", # Expressive Indian English female

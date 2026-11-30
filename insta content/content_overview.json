@@ -1,35 +1,35 @@
 {
-  "topic": "5 hidden bio-energy frequencies of Rudraksha & Crystals that bypass Saturn’s 10th house career blocks.",
+  "topic": "Saturn in 7th House Vedic Kundli Placement and Marriage Delays",
   "niche": "Vedic Astrology, Gemstone Energy, Psychic Karma & Spiritual Devotion",
-  "voice": "sarvam:arjun",
+  "voice": "sarvam:shubh",
   "production_style": "Cinematic Photorealistic B-Roll + Ken Burns Zoom + Lens Leak Blend + Kinetic Subtitles",
   "sound_design": "Sub-bass impact whoosh at 0s + 44.1kHz ambient mystical drone pad (-18 dB)",
-  "agent_evolution_level": 18.3,
+  "agent_evolution_level": 24.0,
   "hook": {
-    "id": "saturn_career_block",
-    "name": "Insider Leak",
-    "spoken": "दसवें घर का शनि करियर में रुकावटें डाल रहा है? ये पांच फ्रीक्वेंसीज़ उसे अनलॉक कर देंगी।",
-    "on_screen": "UNLOCK SATURN CAREER BLOCKS",
-    "why_it_works": "Addresses a specific astrological pain point (10th house Saturn) with a direct, high-value solution.",
+    "id": "saturn_7th_house_delay",
+    "name": "Cost Confession",
+    "spoken": "सातवें भाव में शनि होने से आपकी मैरिज डिले क्यों हो रही है?",
+    "on_screen": "SATURN IN 7TH HOUSE",
+    "why_it_works": "Directly addresses the exact astrological placement and the common user pain point of marriage delays with a calm, authoritative tone.",
     "score": 85.0,
     "verdict": "STRONG",
     "flags": [],
     "checks": {
       "LENGTH": {
         "score": 80,
-        "detail": "4 words, 27 chars, ~1.5s spoken (want 5-12 words)"
+        "detail": "4 words, 19 chars, ~1.5s spoken (want 5-12 words)"
       },
       "SPECIFICITY": {
-        "score": 15.0,
-        "detail": "0 concrete marker(s) - no number, no name, nothing checkable"
+        "score": 75,
+        "detail": "1 concrete marker(s): 7"
       },
       "STAKES": {
         "score": 20.0,
         "detail": "0 tension marker(s) - nothing is at stake in this line"
       },
       "FRONTLOAD": {
-        "score": 30.0,
-        "detail": "no payload word anywhere in the line"
+        "score": 100.0,
+        "detail": "payload at word 3"
       },
       "ADDRESS": {
         "score": 35.0,
@@ -47,11 +47,11 @@
       },
       "caption_hook_visible": {
         "score": 100,
-        "detail": "104 chars (Target: <=125)"
+        "detail": "94 chars (Target: <=125)"
       },
       "visual_pacing_valid": {
         "score": 100,
-        "detail": "7 visual scenes with dynamic pacing (avg 6.5s)"
+        "detail": "5 visual scenes with dynamic pacing (avg 6.4s)"
       },
       "high_value_cta": {
         "score": 100,
@@ -63,9 +63,9 @@
       }
     }
   },
-  "duration_seconds": 56.72,
-  "generated_at": "2026-11-22 00:10:39",
-  "algorithm_phase": "Algorithmic Indexing & Quiet Hours",
+  "duration_seconds": 53.91,
+  "generated_at": "2026-11-30 20:49:14",
+  "algorithm_phase": "Prime Evening Explore Feed Surge",
   "daily_post_enforced": true,
   "q_reward_score": 0.922,
   "publishing_outcome": "DRY_RUN"

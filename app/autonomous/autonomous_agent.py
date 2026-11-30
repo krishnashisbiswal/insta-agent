@@ -111,7 +111,7 @@ def run_autonomous_reel_cycle(
     print("\n[AUTONOMOUS STEP 3/6] Rendering cinematic 1080x1920 Reel video...")
     video_path = create_cinematic_reel_video(
         script_data=script_data,
-        voice="hi-IN-MadhurNeural",
+        voice="sarvam:shubh",
         output_filename=f"reel_{int(time.time())}.mp4",
     )
     print(f"  Rendered Video: {video_path.name}")
