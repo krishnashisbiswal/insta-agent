@@ -69,8 +69,17 @@ class SceneSemanticContract:
         scene_id = f"scene_{scene_idx + 1}"
 
         # 1. EMERALD / PANNA GEMSTONE DOMAIN
-        has_emerald = any(k in full_text for k in ["emerald", "panna", "पन्ना", "green emerald", "जाम्बियन पन्ना", "मरकत"])
-        has_gem_generic = any(k in full_text for k in ["gemstone", "रत्न", "neelam", "sapphire", "pukhraj", "ruby", "diamond", "माणिक"])
+        has_emerald = any(k in full_text for k in ["emerald", "panna", "पन्ना", "green emerald", "जाम्बियन पन्ना", "मरकत"]) and not any(neg in full_text for neg in ["unrelated emerald", "no emerald"])
+        
+        pos_text = f"{spoken} {on_screen}".lower()
+        clean_full_text = re.sub(r"diamond\s+(?:grid|chart|kundli|kundali|layout|shape)", "", full_text, flags=re.I)
+        clean_pos_text = re.sub(r"diamond\s+(?:grid|chart|kundli|kundali|layout|shape)", "", pos_text, flags=re.I)
+        gem_keywords = ["gemstone", "रत्न", "neelam", "sapphire", "pukhraj", "ruby", "diamond", "heera", "हीरा", "माणिक"]
+        
+        has_gem_generic = any(k in clean_pos_text for k in gem_keywords) or (
+            any(k in clean_full_text for k in gem_keywords)
+            and not any(neg in full_text for neg in ["unrelated gemstone", "no gemstone", "forbidden", "avoid"])
+        )
 
         if has_emerald:
             return cls(

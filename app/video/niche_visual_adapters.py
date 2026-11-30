@@ -1250,8 +1250,21 @@ class NicheVisualAdapterRegistry:
             "gaming": "gaming_entertainment",
             "games": "gaming_entertainment",
             "astrology": "astrology_spirituality",
+            "astrological": "astrology_spirituality",
             "vedic": "astrology_spirituality",
             "spirituality": "astrology_spirituality",
+            "spiritual": "astrology_spirituality",
+            "rudraksha": "astrology_spirituality",
+            "rudraksh": "astrology_spirituality",
+            "crystal": "astrology_spirituality",
+            "crystals": "astrology_spirituality",
+            "gemstone": "astrology_spirituality",
+            "gemstones": "astrology_spirituality",
+            "kundli": "astrology_spirituality",
+            "kundali": "astrology_spirituality",
+            "shani": "astrology_spirituality",
+            "saturn": "astrology_spirituality",
+            "shiva": "astrology_spirituality",
         }
         for kw, target_id in alias_map.items():
             if kw in clean:

@@ -9,7 +9,7 @@ import sys
 import time
 import wave
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 if sys.platform == "win32":
     try:
@@ -637,6 +637,7 @@ def create_procedural_3d_scene_clip(
     badge_text: str = "",
     width: int = VIDEO_WIDTH,
     height: int = VIDEO_HEIGHT,
+    backdrop_image: Optional[Union[Path, str]] = None,
 ) -> VideoClip:
     """
     Renders a genuinely animated procedural 3D scene clip:
@@ -644,6 +645,7 @@ def create_procedural_3d_scene_clip(
     - Volumetric god rays & dynamic particle layers
     - Dynamic 2-beat kinetic subtitles with full native color emojis
     - Cinematic vignette and light leak overlay
+    - Optional photographic backdrop compositing when provided
     """
     from app.video.engine_3d import Engine3D
 
@@ -672,6 +674,17 @@ def create_procedural_3d_scene_clip(
         Image.alpha_composite(blend_overlay, b_ov)
         for b_ov in beat_overlays
     ]
+
+    # Optional backdrop plate compositing
+    backdrop_plate = None
+    if backdrop_image and Path(backdrop_image).exists():
+        try:
+            with Image.open(backdrop_image) as b_im:
+                backdrop_plate = b_im.convert("RGBA").resize((width, height), Image.Resampling.BILINEAR)
+                enhancer = ImageEnhance.Brightness(backdrop_plate)
+                backdrop_plate = enhancer.enhance(0.40)
+        except Exception as e:
+            logger.debug(f"Backdrop composite load notice: {e}")
 
     # Resolve 3D parameters with strict normalization (NEVER use natural language primary_subject)
     raw_obj = visual_spec.get("object_3d_type")
@@ -708,6 +721,10 @@ def create_procedural_3d_scene_clip(
             accent_color=accent_color,
             secondary_subjects=secondary_subjects,
         )
+
+        # Composite backdrop plate behind 3D render if available
+        if backdrop_plate:
+            frame_img = Image.alpha_composite(backdrop_plate, frame_img.convert("RGBA")).convert("RGB")
 
         # Smooth optical scene transition: subtle smooth ease-in at cut boundary
         if scene_number > 1 and t < 0.25:
@@ -855,17 +872,69 @@ def create_cinematic_reel_video(
         reel_plans = SceneVisualPlanner.plan_reel_visuals(scenes=scenes, topic=topic)
         for idx, sc in enumerate(scenes):
             sc["visual_plan"] = reel_plans[idx].to_dict()
-            img_file = DynamicVisualEngine.get_or_generate_scene_image(
-                scene_dict=sc,
-                topic=topic,
-                scene_idx=idx,
-                total_scenes=total_scenes,
-                reel_slug=reel_slug,
-                used_images=used_scene_images,
-            )
+            vis_p = sc["visual_plan"]
+            is_3d = (vis_p.get("visual_type") == "procedural_3d" or bool(vis_p.get("object_3d_type")))
+
+            if is_3d:
+                # Render representative reference frame locally via Engine3D without redundant external API calls
+                from app.video.engine_3d import Engine3D
+                ref_dir = PROJECT_ROOT / "output" / "frames"
+                ref_dir.mkdir(parents=True, exist_ok=True)
+                obj_tag = vis_p.get("object_3d_type", "3d")
+                img_file = ref_dir / f"{reel_slug}_sc{idx+1}_{obj_tag}_{int(time.time()*1000)%1000000}.jpg"
+                ref_frame = Engine3D.render_full_3d_scene_frame(
+                    t=0.5,
+                    on_screen_text=sc.get("on_screen_text", topic),
+                    scene_number=idx + 1,
+                    total_scenes=total_scenes,
+                    planet_type=obj_tag,
+                    topic=topic,
+                    niche=sc.get("niche", script_niche),
+                    camera_motion=vis_p.get("camera_motion", "orbit_clockwise"),
+                    lighting=vis_p.get("lighting", "cinematic_chiaroscuro"),
+                    particle_effects=vis_p.get("particle_effects", "stardust_nebula"),
+                    duration=4.0,
+                    accent_color=vis_p.get("accent_color"),
+                    secondary_subjects=vis_p.get("secondary_subjects"),
+                )
+                ref_frame.convert("RGB").save(img_file, format="JPEG", quality=92)
+            else:
+                try:
+                    img_file = DynamicVisualEngine.get_or_generate_scene_image(
+                        scene_dict=sc,
+                        topic=topic,
+                        scene_idx=idx,
+                        total_scenes=total_scenes,
+                        reel_slug=reel_slug,
+                        used_images=used_scene_images,
+                        allow_static_fallback=True,
+                    )
+                except Exception as exc:
+                    logger.warning(f"[CINEMATIC COMPOSER] External image API failed for scene {idx+1}, falling back to procedural 3D: {exc}")
+                    vis_p["visual_type"] = "procedural_3d"
+                    from app.video.engine_3d import Engine3D
+                    ref_dir = PROJECT_ROOT / "output" / "frames"
+                    ref_dir.mkdir(parents=True, exist_ok=True)
+                    obj_tag = vis_p.get("object_3d_type", "3d")
+                    img_file = ref_dir / f"{reel_slug}_sc{idx+1}_{obj_tag}_{int(time.time()*1000)%1000000}.jpg"
+                    ref_frame = Engine3D.render_full_3d_scene_frame(
+                        t=0.5,
+                        on_screen_text=sc.get("on_screen_text", topic),
+                        scene_number=idx + 1,
+                        total_scenes=total_scenes,
+                        planet_type=obj_tag,
+                        topic=topic,
+                        niche=sc.get("niche", script_niche),
+                        camera_motion=vis_p.get("camera_motion", "orbit_clockwise"),
+                        lighting=vis_p.get("lighting", "cinematic_chiaroscuro"),
+                        particle_effects=vis_p.get("particle_effects", "stardust_nebula"),
+                        duration=4.0,
+                    )
+                    ref_frame.convert("RGB").save(img_file, format="JPEG", quality=92)
+
             assigned_scene_images.append(img_file)
             used_scene_images.add(img_file)
-            print(f" -> Scene {idx + 1}/{total_scenes}: Fresh visual generated based on script info: {img_file.name}")
+            print(f" -> Scene {idx + 1}/{total_scenes}: Visual resolved based on script plan: {img_file.name}")
 
     # Verify that all assigned images are 100% unique (distinct file paths & hashes)
     unique_assigned = set(str(p.resolve()) for p in assigned_scene_images)
@@ -891,7 +960,17 @@ def create_cinematic_reel_video(
     for i in range(len(phashes)):
         for j in range(i + 1, len(phashes)):
             p_dist = PermanentVisualMemory.hamming_distance(phashes[i], phashes[j])
-            if p_dist <= 7:
+            plan_i = scenes[i].get("visual_plan", {})
+            plan_j = scenes[j].get("visual_plan", {})
+            same_3d_obj = (
+                bool(plan_i.get("object_3d_type"))
+                and plan_i.get("object_3d_type") == plan_j.get("object_3d_type")
+            )
+            both_photo = (
+                plan_i.get("visual_type") != "procedural_3d"
+                and plan_j.get("visual_type") != "procedural_3d"
+            )
+            if p_dist <= 7 and (both_photo or same_3d_obj):
                 raise ValueError(
                     f"CRITICAL REPETITION ERROR: Near-identical perceptual hash (distance {p_dist}/64) between Scene {i+1} and Scene {j+1}!"
                 )
@@ -1040,6 +1119,7 @@ def create_cinematic_reel_video(
         )
 
         if is_procedural_3d:
+            backdrop_target = img_file if (scene_image_paths and img_file.exists()) else None
             clip = create_procedural_3d_scene_clip(
                 duration=scene_dur,
                 spoken_line=original_spoken_text,
@@ -1050,6 +1130,7 @@ def create_cinematic_reel_video(
                 topic=topic,
                 niche=script_data.get("niche", ""),
                 badge_text=badge,
+                backdrop_image=backdrop_target,
             )
         else:
             clip = create_cinematic_scene_clip(

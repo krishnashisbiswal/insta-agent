@@ -298,13 +298,15 @@ class DynamicVisualEngine:
 
         # Priority 1: High-detail visual_description from script generator
         if vis_desc and len(vis_desc.split()) >= 4:
+            is_macro = "macro" in vis_desc.lower()
             clean_desc = re.sub(
                 r"^(cinematic\s+)?(8k\s+)?(photorealistic\s+)?(macro\s+)?(luxury\s+)?(shot\s+of\s+)?(close-up\s+of\s+)?(high-end\s+visual\s+of\s+)?(clear\s+cinematic\s+focus\s+on\s+)?",
                 "",
                 vis_desc.strip(),
                 flags=re.I,
             ).strip()
-            return f"cinematic photorealistic 9:16 vertical shot of {clean_desc}, {base_modifiers}"
+            macro_prefix = "macro " if is_macro else ""
+            return f"cinematic photorealistic 9:16 vertical {macro_prefix}shot of {clean_desc}, {base_modifiers}"
 
         # Priority 2: Narration-driven subject identification (strictly what is in this scene)
         # Gemstones & Crystals (Only if explicitly in narration)

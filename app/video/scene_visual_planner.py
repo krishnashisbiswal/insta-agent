@@ -713,6 +713,16 @@ class SceneVisualPlanner:
                     ),
                 }
             elif "health" in norm_niche or "science" in norm_niche:
+                if any(k in spoken for k in ["nervous system", "stress", "calm", "vitality", "swasthya"]):
+                    return {
+                        "visual_intent": "biological_vitality_and_calm",
+                        "required_entities": ["neural synapse or serene vital calm"],
+                        "primary_visual_strategy": "neural balance and bio-electric calm",
+                        "fallback_visual_strategy": "tranquil serene forest with morning sunlight filtering through ancient cedar trees, radiating natural biological calm and vitality",
+                        "fallback_generation_prompt": (
+                            "cinematic photorealistic 9:16 vertical luxury photograph of a sun-drenched serene cedar forest canopy at sunrise, golden god rays filtering through pine needles, dew drops, peaceful revitalizing morning atmosphere, 35mm film grain, 8k resolution, no text overlays, no watermarks, no cgi, no cartoons"
+                        ),
+                    }
                 return {
                     "visual_intent": "biomedical_cellular_discovery",
                     "required_entities": ["DNA double helix model", "optical scientific microscope"],
@@ -940,7 +950,11 @@ class SceneVisualPlanner:
         niche_ident = scene_dict.get("niche")
         if not niche_ident:
             full_check_text = f"{spoken} {on_screen} {topic}".lower()
-            if any(k in full_check_text for k in ["kundli", "kundali", "कुंडली", "शनि", "shani", "saturn", "jyotish", "astrology", "horoscope", "ग्रह", "भाव", "राहु", "केतु", "बृहस्पति"]):
+            if any(k in full_check_text for k in [
+                "kundli", "kundali", "कुंडली", "शनि", "shani", "saturn", "jyotish",
+                "astrolog", "horoscope", "ग्रह", "भाव", "राहु", "केतु", "बृहस्पति",
+                "spiritual", "spirituality", "rudraksh", "रुद्राक्ष", "crystal", "pyrite", "gemstone", "shiva"
+            ]):
                 niche_ident = "astrology_spirituality"
             else:
                 niche_ident = topic
@@ -1081,7 +1095,7 @@ class SceneVisualPlanner:
             visual_style=ad_spec.visual_type,
             required_visual_elements=req_objs,
             forbidden_visual_elements=forbidden,
-            continuity_requirements=spec.continuity_notes,
+            continuity_requirements=spec.continuity_notes if is_astrology else "Maintain cinematic tone and visual continuity.",
             aspect_ratio="9:16",
             generation_prompt=clean_gen_prompt,
             validation_criteria=[primary_subject.split()[0].lower()],
@@ -1090,10 +1104,10 @@ class SceneVisualPlanner:
             emotion=spec.emotion,
             emotion_intensity=spec.emotion_intensity,
             viewer_feeling=spec.viewer_feeling,
-            visual_concept=ad_spec.scene_description or spec.visual_concept,
-            visual_metaphor=spec.visual_metaphor,
+            visual_concept=(spec.visual_concept or ad_spec.scene_description) if is_astrology else ad_spec.scene_description,
+            visual_metaphor=spec.visual_metaphor if is_astrology else f"Strategic focus in {adapter.niche_name}",
             camera_angle=spec.camera_angle,
-            continuity_notes=spec.continuity_notes,
+            continuity_notes=spec.continuity_notes if is_astrology else "Maintain cinematic tone and visual continuity.",
             image_prompt=clean_gen_prompt,
             visual_intent=semantic_info["visual_intent"],
             required_entities=semantic_info["required_entities"],
@@ -1108,7 +1122,7 @@ class SceneVisualPlanner:
             _primary_subject=primary_subject,
             secondary_subjects=secondary_subjects,
             niche=adapter.niche_id,
-            scene_description=ad_spec.scene_description or spec.visual_concept,
+            scene_description=(spec.visual_concept or ad_spec.scene_description) if is_astrology else ad_spec.scene_description,
             camera_motion=ad_spec.camera_motion,
             object_motion=ad_spec.object_motion,
             particle_effects=ad_spec.particle_effects,
@@ -1479,12 +1493,22 @@ class SceneVisualPlanner:
     @classmethod
     def deduplicate_reel_plans(cls, plans: List[SceneVisualPlan]) -> List[SceneVisualPlan]:
         """
-        Ensures consecutive scenes do not share the exact same visual framing
-        or entity key. Modifies secondary scenes with varied angles/lighting.
+        Ensures consecutive scenes do not share the exact same visual framing,
+        entity key, or 3D object type. Rotates 3D objects across niche-supported
+        entities and varies camera motions to guarantee intra-reel variety.
         """
         seen_entities: Dict[str, int] = {}
+        seen_objects: Dict[str, int] = {}
+        seen_concepts: Dict[str, int] = {}
 
         for plan in plans:
+            c = plan.visual_concept
+            if c:
+                seen_concepts[c] = seen_concepts.get(c, 0) + 1
+                c_occ = seen_concepts[c]
+                if c_occ > 1:
+                    plan.visual_concept = f"{c} (Phase {c_occ})"
+
             k = plan.entity_key
             if k in seen_entities:
                 seen_entities[k] += 1
@@ -1500,5 +1524,20 @@ class SceneVisualPlanner:
                     plan.generation_prompt += ", extreme macro detail with abstract bokeh background"
             else:
                 seen_entities[k] = 1
+
+            # Ensure 3D object diversity across the reel
+            obj = getattr(plan, "object_3d_type", None)
+            if obj:
+                seen_objects[obj] = seen_objects.get(obj, 0) + 1
+                occ = seen_objects[obj]
+                if occ > 1:
+                    from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+                    adapter = NicheVisualAdapterRegistry.get_adapter(plan.niche)
+                    supp = adapter.supported_3d_objects
+                    if len(supp) > 1:
+                        next_obj = supp[(supp.index(obj) + occ - 1) % len(supp)] if obj in supp else supp[occ % len(supp)]
+                        plan.object_3d_type = next_obj
+                    cams = ["dolly_in", "orbit_clockwise", "wide_angle", "reveal_shot", "floating_drift"]
+                    plan.camera_motion = cams[occ % len(cams)]
 
         return plans

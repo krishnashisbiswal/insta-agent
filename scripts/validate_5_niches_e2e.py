@@ -408,6 +408,10 @@ def execute_validation():
     print(f"  - Markdown: {md_report_path}")
     print("=" * 80)
 
+    failed_niches = [r["niche"] for r in comparison_results if r["qc_status"] != "PASSED"]
+    if failed_niches:
+        raise RuntimeError(f"5-Niche E2E Validation FAILED for niches: {failed_niches}")
+
 
 if __name__ == "__main__":
     execute_validation()

@@ -96,7 +96,7 @@ jobs:
           TESTING: "true"
           AUTO_PUBLISH: "false"
         run: |
-          pytest tests/test_ci_imports_no_secrets.py tests/test_dependency_integrity.py tests/test_daily_publisher_startup.py tests/test_3d_cinematic_motion.py tests/test_niche_independent_3d_pipeline.py -v
+          pytest tests/ -v
 
   render-multi-niche-preview:
     name: Multi-Niche 3D Video Rendering & QC Inspection
@@ -138,11 +138,14 @@ jobs:
       - name: Render Multi-Niche 3D Video Previews & QC Inspection
         run: |
           python scripts/render_and_inspect_3d_samples.py
+          python scripts/validate_5_niches_e2e.py
 
       - name: Upload Generated Preview MP4 Files & QC Reports
         uses: actions/upload-artifact@v4
         with:
           name: multi-niche-3d-previews-${{ github.run_id }}
-          path: output/test_cinematic_samples/
+          path: |
+            output/test_cinematic_samples/
+            output/e2e_niche_validation/
           if-no-files-found: error
           retention-days: 14
