@@ -667,20 +667,111 @@ class SceneVisualPlanner:
         return None
 
     @classmethod
-    def resolve_semantic_strategies(cls, narration: str, topic: str = "") -> Dict[str, Any]:
+    def resolve_semantic_strategies(cls, narration: str, topic: str = "", niche: str = "") -> Dict[str, Any]:
         """
         Determines semantic visual intent, required entities, primary visual strategy,
-        and fallback visual strategy strictly driven by the narration text.
+        and fallback visual strategy strictly driven by the narration text and niche.
         Guarantees:
         - Script narration is the sole source of truth.
-        - Saturn is never in primary or fallback unless explicitly in narration.
-        - Generic Kundli chart is never in primary or fallback unless explicitly in narration.
-        - Fallback visual is an alternative visual representing the same semantic meaning
-          (e.g., career struggle/hourglass for career delays; solitary traveler/distant misty mountain
-          for 12th house isolation; scales/ledger for financial pressure; serene dawn forest for vital calm).
+        - Non-astrology niches NEVER receive astrological entities (Saturn, Kundli, havan, etc.).
+        - Fallback visual is an alternative visual representing the same semantic meaning.
         """
         text = f"{narration} {topic}".lower()
         spoken = narration.lower()
+
+        # Route non-astrology niches to clean niche-specific semantics
+        norm_niche = (niche or "").lower().strip()
+        if norm_niche and norm_niche not in ("astrology_spirituality", "astrology_vedic", "astrology"):
+            if "tech" in norm_niche or "ai" in norm_niche:
+                return {
+                    "visual_intent": "technology_ai_architecture",
+                    "required_entities": ["neural network visualizer", "high-speed optical data nodes"],
+                    "primary_visual_strategy": "interactive glowing neural nodes and synthetic compute topologies",
+                    "fallback_visual_strategy": "minimalist server chassis with pulsing fiber optic conduits in dark glass server room",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of modern high-performance AI data server racks with pulsing cobalt-blue fiber optic conduits, dark obsidian glass reflections, atmospheric tech depth, 35mm film grain, 8k resolution, no text, no watermark, no cgi cartoons, no planets"
+                    ),
+                }
+            elif "finan" in norm_niche:
+                return {
+                    "visual_intent": "market_financial_growth",
+                    "required_entities": ["candlestick market chart", "gold bullion vault"],
+                    "primary_visual_strategy": "luminous multi-screen financial analytics terminal with real-time volatility graphs",
+                    "fallback_visual_strategy": "stack of polished gold bullion bars resting beside minimalist market trend screens in dark luxury office",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of pristine 999.9 gold bullion bars on black granite desk reflecting ambient trading terminal graphs, dramatic directional lighting, 35mm film grain, 8k resolution, no text overlays, no watermarks, no cgi, no cartoons, no planets"
+                    ),
+                }
+            elif "fit" in norm_niche:
+                return {
+                    "visual_intent": "athletic_performance_and_iron",
+                    "required_entities": ["olympic iron barbell", "athletic silhouette"],
+                    "primary_visual_strategy": "athletic figure gripping a chalked knurled steel barbell in atmospheric gym",
+                    "fallback_visual_strategy": "heavy cast iron dumbbells on rubber gym flooring with chalk powder and dramatic rim lighting",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of textured heavy cast iron dumbbells with white chalk dust on dark gym floor, dramatic high-contrast golden rim light, 35mm film grain, 8k resolution, no text, no watermark, no cgi, no planets"
+                    ),
+                }
+            elif "health" in norm_niche or "science" in norm_niche:
+                return {
+                    "visual_intent": "biomedical_cellular_discovery",
+                    "required_entities": ["DNA double helix model", "optical scientific microscope"],
+                    "primary_visual_strategy": "illuminated biomedical laboratory with precision glassware and molecular models",
+                    "fallback_visual_strategy": "high-precision brass and chrome scientific microscope focusing on illuminated specimen in pristine research lab",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of precision laboratory microscope on clean stainless steel bench with glowing amber specimen slide, soft scientific bokeh, 35mm film grain, 8k resolution, no text, no watermark, no cgi, no planets"
+                    ),
+                }
+            elif "psych" in norm_niche or "mind" in norm_niche:
+                return {
+                    "visual_intent": "mindset_cognitive_clarity",
+                    "required_entities": ["contemplative executive silhouette", "minimalist obsidian sculpture"],
+                    "primary_visual_strategy": "focused intellectual gazing out high-rise panoramic window in deep contemplation",
+                    "fallback_visual_strategy": "minimalist balanced stone cairn on smooth teak wood desk under focused spotlight",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of a contemplative thinker in modern minimalist architectural study with floor-to-ceiling glass, soft diffused morning light, quiet intellectual composure, 35mm film grain, 8k resolution, no text, no watermark, no cgi, no planets"
+                    ),
+                }
+            elif "edu" in norm_niche or "hist" in norm_niche:
+                return {
+                    "visual_intent": "historical_knowledge_archive",
+                    "required_entities": ["leather-bound manuscript", "bronze artifact"],
+                    "primary_visual_strategy": "ancient archival library with towering mahogany bookshelves and brass reading lamps",
+                    "fallback_visual_strategy": "ancient leather-bound historical folio open on dark oak library desk under amber reading lamp",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of grand historic library with towering oak book stacks, dust motes dancing in warm sunbeam, open antique leather manuscript, 35mm film grain, 8k resolution, no text, no watermark, no cgi, no planets"
+                    ),
+                }
+            elif "busin" in norm_niche or "entrep" in norm_niche:
+                return {
+                    "visual_intent": "executive_enterprise_growth",
+                    "required_entities": ["corner office architectural view", "enterprise strategy blueprint"],
+                    "primary_visual_strategy": "modern corporate boardroom with panoramic skyscraper skyline view at twilight",
+                    "fallback_visual_strategy": "sleek architectural model and glass chess set on polished rosewood executive conference table",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of corner executive boardroom overlooking illuminated modern metropolis skyline at dusk, polished marble, quiet authority, 35mm film grain, 8k resolution, no text, no watermark, no cgi, no planets"
+                    ),
+                }
+            elif "gam" in norm_niche or "entert" in norm_niche:
+                return {
+                    "visual_intent": "cyberpunk_interactive_gaming",
+                    "required_entities": ["mechanical gaming keyboard", "dual-monitor workstation"],
+                    "primary_visual_strategy": "high-performance esports battlestation with neon ambient illumination and reactive monitors",
+                    "fallback_visual_strategy": "custom liquid-cooled gaming PC chassis with illuminated acrylic tubes and mechanical controller",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of modern gaming battlestation with ultraviolet and teal ambient LED backlighting, mechanical keyboard, dark brushed metal, 35mm film grain, 8k resolution, no text, no watermark, no cgi, no planets"
+                    ),
+                }
+            else:
+                return {
+                    "visual_intent": "neutral_modern_cinematic",
+                    "required_entities": ["modern minimalist interior", "sculptural architectural element"],
+                    "primary_visual_strategy": "clean contemporary architectural scene with refined geometric harmony",
+                    "fallback_visual_strategy": "minimalist marble pedestal with elegant kinetic pendulum under soft daylight",
+                    "fallback_generation_prompt": (
+                        "cinematic photorealistic 9:16 vertical luxury photograph of clean minimalist architectural space, natural limestone, soft diffused daylight, elegant calm composition, 35mm film grain, 8k resolution, no text, no watermark, no cgi, no planets"
+                    ),
+                }
 
         has_saturn = any(k in spoken for k in ["saturn", "shani", "शनि"])
         has_kundli = any(k in spoken for k in ["kundli", "kundali", "birth chart", "कुंडली", "chart", "horoscope"])
@@ -844,10 +935,20 @@ class SceneVisualPlanner:
         vis_desc = scene_dict.get("visual_description", "").strip()
         est_duration = float(scene_dict.get("estimated_seconds", 4.0))
 
-        # Check concrete specific entity match based strictly on narration & on-screen text
+        # Resolve niche visual adapter specification FIRST
+        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+        niche_ident = scene_dict.get("niche")
+        if not niche_ident:
+            full_check_text = f"{spoken} {on_screen} {topic}".lower()
+            if any(k in full_check_text for k in ["kundli", "kundali", "कुंडली", "शनि", "shani", "saturn", "jyotish", "astrology", "horoscope", "ग्रह", "भाव", "राहु", "केतु", "बृहस्पति"]):
+                niche_ident = "astrology_spirituality"
+            else:
+                niche_ident = topic
+        adapter = NicheVisualAdapterRegistry.get_adapter(niche_ident)
+        ad_spec = adapter.resolve_scene_visual(scene_dict, topic, scene_idx, total_scenes)
+        is_astrology = (adapter.niche_id in ("astrology_spirituality", "astrology_vedic", "astrology"))
+
         scene_text = f"{spoken} {on_screen}".strip()
-        matched_scene = cls.detect_scene_entity(scene_text)
-        matched_topic = cls.detect_scene_entity(topic)
 
         # Execute SceneVisualIntelligence
         spec = SceneVisualIntelligence.analyze_scene(
@@ -860,64 +961,91 @@ class SceneVisualPlanner:
             diversity_tracker=tracker,
         )
 
-        # Exclusions: forbid generic templates
+        # Baseline mandatory exclusions
         forbidden = [
             "text overlays", "watermarks", "CGI cartoons", "synthetic 3D rings",
             "insects", "food", "wireframes", "distorted anatomy"
         ]
-        # Anti-astrology template enforcement (Requirement 1):
-        if not any(k in scene_text.lower() for k in ["planet", "saturn", "jupiter", "mars", "moon", "sun", "venus", "mercury", "शनि", "ग्रह"]):
-            forbidden.append("floating planets in space")
-        if not any(k in scene_text.lower() for k in ["zodiac", "kundli", "राशि", "कुंडली", "chart"]):
-            forbidden.append("generic zodiac wheel")
-        if not any(k in scene_text.lower() for k in ["temple", "mandir", "मंदिर", "sanctum"]):
-            forbidden.append("generic cartoon temple")
 
-        # Topic isolation and specific entity exclusions
-        if matched_scene:
-            for exc in matched_scene[1].get("exclusions", []):
-                if exc not in forbidden:
-                    forbidden.append(exc)
+        if is_astrology:
+            matched_scene = cls.detect_scene_entity(scene_text)
+            matched_topic = cls.detect_scene_entity(topic)
 
-        if matched_topic and (not matched_scene or matched_topic[0] != matched_scene[0]):
-            if matched_topic[1]["name"] not in forbidden:
-                forbidden.append(matched_topic[1]["name"])
-            for obj in matched_topic[1].get("objects", []):
-                if obj not in forbidden:
-                    forbidden.append(obj)
+            # Anti-astrology template enforcement for astrology scenes without explicit keywords
+            if not any(k in scene_text.lower() for k in ["planet", "saturn", "jupiter", "mars", "moon", "sun", "venus", "mercury", "शनि", "ग्रह"]):
+                forbidden.append("floating planets in space")
+            if not any(k in scene_text.lower() for k in ["zodiac", "kundli", "राशि", "कुंडली", "chart"]):
+                forbidden.append("generic zodiac wheel")
+            if not any(k in scene_text.lower() for k in ["temple", "mandir", "मंदिर", "sanctum"]):
+                forbidden.append("generic cartoon temple")
 
-        # Determine subject, action, environment from spec or matched_scene
-        is_generic_spec = not spec.subject or any(w in spec.subject.lower() for w in ["protagonist", "expressive", "solitary", "person", "embodying"])
-        is_scene_relevant = False
-        if matched_scene and spec.subject:
-            is_scene_relevant = any(k in spec.subject.lower() for k in matched_scene[1].get("keywords", []))
+            if matched_scene:
+                for exc in matched_scene[1].get("exclusions", []):
+                    if exc not in forbidden:
+                        forbidden.append(exc)
 
-        if matched_scene and (not is_scene_relevant or is_generic_spec):
-            primary_subject = matched_scene[1]["name"]
-            action = matched_scene[1]["default_action"]
-            environment = matched_scene[1]["default_setting"]
-            req_objs = copy.deepcopy(matched_scene[1].get("objects", [primary_subject]))
+            if matched_topic and (not matched_scene or matched_topic[0] != matched_scene[0]):
+                if matched_topic[1]["name"] not in forbidden:
+                    forbidden.append(matched_topic[1]["name"])
+                for obj in matched_topic[1].get("objects", []):
+                    if obj not in forbidden:
+                        forbidden.append(obj)
+
+            is_generic_spec = not spec.subject or any(w in spec.subject.lower() for w in ["protagonist", "expressive", "solitary", "person", "embodying"])
+            is_scene_relevant = False
+            if matched_scene and spec.subject:
+                is_scene_relevant = any(k in spec.subject.lower() for k in matched_scene[1].get("keywords", []))
+
+            if matched_scene and (not is_scene_relevant or is_generic_spec):
+                primary_subject = matched_scene[1]["name"]
+                action = matched_scene[1]["default_action"]
+                environment = matched_scene[1]["default_setting"]
+                req_objs = copy.deepcopy(matched_scene[1].get("objects", [primary_subject]))
+            else:
+                primary_subject = spec.subject or (matched_scene[1]["name"] if matched_scene else ad_spec.primary_subject)
+                action = spec.action or (matched_scene[1]["default_action"] if matched_scene else ad_spec.object_motion)
+                environment = spec.environment or (matched_scene[1]["default_setting"] if matched_scene else ad_spec.environment)
+                req_objs = [primary_subject]
+
+            # Enhance kundli_chart with dynamic house and planet intelligence
+            if matched_scene and matched_scene[0] == "kundli_chart" and any(k in scene_text.lower() for k in ["kundli", "कुंडली", "birth chart", "जन्मपत्रिका"]):
+                from app.video.kundli_chart_generator import KundliChartGenerator, HOUSE_METADATA
+                h_num, p_name = KundliChartGenerator.extract_house_and_planet(scene_text)
+                if h_num and h_num in HOUSE_METADATA:
+                    meta = HOUSE_METADATA[h_num]
+                    p_clause = f" with {p_name}" if p_name else ""
+                    primary_subject = f"authentic Vedic Kundli birth chart with illuminated {meta['name_en']}{p_clause}"
+                    action = f"radiant amber-gold light specifically illuminating the {meta['name_en']} ({meta['sanskrit']}) grid with Sanskrit glyphs"
+                    req_objs = [f"diamond Kundli chart with glowing {meta['name_en']}", f"Sanskrit {meta['sanskrit']} markings"]
+
+            secondary_subjects = ad_spec.secondary_subjects
+            entity_key = matched_scene[0] if matched_scene else spec.emotion.lower()
+            sanitized_lighting = spec.lighting or ad_spec.lighting or "warm natural golden lighting"
+            sanitized_comp = spec.composition or "cinematic vertical 9:16 framing"
         else:
-            primary_subject = spec.subject or (matched_scene[1]["name"] if matched_scene else "expressive protagonist")
-            action = spec.action or (matched_scene[1]["default_action"] if matched_scene else "interacting with environment")
-            environment = spec.environment or (matched_scene[1]["default_setting"] if matched_scene else "cinematic setting")
-            req_objs = [primary_subject]
+            # NON-ASTROLOGY NICHE: Strictly bar all astrology tokens and preserve adapter multi-subject decisions
+            matched_scene = None
+            matched_topic = None
+            primary_subject = ad_spec.primary_subject
+            secondary_subjects = list(ad_spec.secondary_subjects or ["Supporting Contextual Elements"])
+            action = ad_spec.object_motion or "dynamic spatial movement"
+            environment = ad_spec.environment
+            req_objs = [primary_subject] + [s for s in secondary_subjects if s != primary_subject]
 
-        # Enhance kundli_chart with dynamic house and planet intelligence only if explicitly a chart
-        if matched_scene and matched_scene[0] == "kundli_chart" and any(k in scene_text.lower() for k in ["kundli", "कुंडली", "birth chart", "जन्मपत्रिका"]):
-            from app.video.kundli_chart_generator import KundliChartGenerator, HOUSE_METADATA
-            h_num, p_name = KundliChartGenerator.extract_house_and_planet(scene_text)
-            if h_num and h_num in HOUSE_METADATA:
-                meta = HOUSE_METADATA[h_num]
-                p_clause = f" with {p_name}" if p_name else ""
-                primary_subject = f"authentic Vedic Kundli birth chart with illuminated {meta['name_en']}{p_clause}"
-                action = f"radiant amber-gold light specifically illuminating the {meta['name_en']} ({meta['sanskrit']}) grid with Sanskrit glyphs"
-                req_objs = [f"diamond Kundli chart with glowing {meta['name_en']}", f"Sanskrit {meta['sanskrit']} markings"]
+            # Strict anti-astrology quarantine
+            forbidden.extend([
+                "saturn", "shani", "kundli", "kundali", "horoscope chart", "vedic chart",
+                "havan", "temple oil lamps", "sacred flames", "rudraksha beads",
+                "floating planets in space", "generic zodiac wheel", "generic cartoon temple",
+                "jyotish", "deva", "puja", "shiva lingam", "gemstone", "astrology chart",
+                "celestial spheres with cassini rings"
+            ])
 
-        # Ensure generation prompt satisfies standard prompt completeness
+            entity_key = ad_spec.object_3d_type
+            sanitized_lighting = ad_spec.lighting or "dynamic cinematic lighting"
+            sanitized_comp = ad_spec.camera_motion or "cinematic vertical 9:16 framing"
+
         # Sanitize spec lighting and composition against forbidden elements
-        sanitized_lighting = spec.lighting or "warm natural golden lighting"
-        sanitized_comp = spec.composition or "cinematic vertical 9:16 framing"
         for exc in forbidden:
             exc_clean = exc.lower().strip()
             if exc_clean and exc_clean not in {"3d renders", "cgi cartoons", "animated illustrations", "wireframes", "cartoons", "cgi", "drawings", "text overlays", "watermarks"}:
@@ -927,19 +1055,14 @@ class SceneVisualPlanner:
 
         clean_gen_prompt = (
             f"cinematic photorealistic 9:16 vertical luxury photograph of {primary_subject}, "
-            f"{action}, {environment}, lighting: {sanitized_lighting}, {sanitized_comp}, "
+            f"featuring {', '.join(secondary_subjects[:2]) if secondary_subjects else 'supporting context'}, "
+            f"{action}, environment: {environment}, lighting: {sanitized_lighting}, composition: {sanitized_comp}, "
             f"warm 35mm film grain, 8k resolution, authentic organic textures, "
             f"no text overlays, no watermarks, no cgi cartoons, no flat solid colors"
         )
 
-        # Resolve script-first semantic intent and strategies
-        semantic_info = cls.resolve_semantic_strategies(narration=scene_text, topic=topic)
-
-        # Resolve niche visual adapter specification
-        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
-        niche_ident = scene_dict.get("niche") or topic
-        adapter = NicheVisualAdapterRegistry.get_adapter(niche_ident)
-        ad_spec = adapter.resolve_scene_visual(scene_dict, topic, scene_idx, total_scenes)
+        # Resolve script-first semantic intent and strategies with niche awareness
+        semantic_info = cls.resolve_semantic_strategies(narration=scene_text, topic=topic, niche=adapter.niche_id)
 
         plan = SceneVisualPlan(
             scene_id=scene_id,
@@ -949,25 +1072,25 @@ class SceneVisualPlanner:
             main_subject=primary_subject,
             subject_action=action,
             environment=environment,
-            time_of_day="morning golden hour",
-            mood=spec.emotion,
-            composition=spec.composition,
-            camera_framing=spec.camera_angle,
-            lighting=spec.lighting,
-            color_palette=spec.color_palette,
-            visual_style=spec.visual_style,
+            time_of_day="morning golden hour" if is_astrology else "modern ambient",
+            mood=ad_spec.mood or spec.emotion,
+            composition=sanitized_comp,
+            camera_framing=ad_spec.camera_motion or spec.camera_angle,
+            lighting=sanitized_lighting,
+            color_palette=ad_spec.color_palette or spec.color_palette,
+            visual_style=ad_spec.visual_type,
             required_visual_elements=req_objs,
             forbidden_visual_elements=forbidden,
             continuity_requirements=spec.continuity_notes,
             aspect_ratio="9:16",
             generation_prompt=clean_gen_prompt,
             validation_criteria=[primary_subject.split()[0].lower()],
-            entity_key=matched_scene[0] if matched_scene else spec.emotion.lower(),
+            entity_key=entity_key,
             estimated_duration=est_duration,
             emotion=spec.emotion,
             emotion_intensity=spec.emotion_intensity,
             viewer_feeling=spec.viewer_feeling,
-            visual_concept=spec.visual_concept,
+            visual_concept=ad_spec.scene_description or spec.visual_concept,
             visual_metaphor=spec.visual_metaphor,
             camera_angle=spec.camera_angle,
             continuity_notes=spec.continuity_notes,
@@ -982,8 +1105,8 @@ class SceneVisualPlanner:
             is_valid=True,
             visual_type=ad_spec.visual_type,
             object_3d_type=ad_spec.object_3d_type,
-            _primary_subject=primary_subject or ad_spec.primary_subject,
-            secondary_subjects=ad_spec.secondary_subjects,
+            _primary_subject=primary_subject,
+            secondary_subjects=secondary_subjects,
             niche=adapter.niche_id,
             scene_description=ad_spec.scene_description or spec.visual_concept,
             camera_motion=ad_spec.camera_motion,
@@ -1171,14 +1294,19 @@ class SceneVisualPlanner:
     def validate_and_repair_plan(cls, plan: SceneVisualPlan) -> SceneVisualPlan:
         """
         Validates every scene visual plan and repairs any missing, generic,
-        or contradictory elements.
+        or contradictory elements. Guarantees niche purity and non-astrology quarantine.
         """
         repaired = copy.deepcopy(plan)
         errors: List[str] = []
+        is_astrology = (getattr(repaired, "niche", "") in ("astrology_spirituality", "astrology_vedic", "astrology"))
 
-        # Ensure semantic strategies are populated
+        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+        from app.video.engine_3d import Engine3D
+        adapter = NicheVisualAdapterRegistry.get_adapter(repaired.niche)
+
+        # Ensure semantic strategies are populated with niche awareness
         if not getattr(repaired, "fallback_visual_strategy", None):
-            sem = cls.resolve_semantic_strategies(repaired.exact_narration)
+            sem = cls.resolve_semantic_strategies(repaired.exact_narration, niche=repaired.niche)
             repaired.visual_intent = getattr(repaired, "visual_intent", "") or sem["visual_intent"]
             repaired.required_entities = getattr(repaired, "required_entities", []) or sem["required_entities"]
             repaired.primary_visual_strategy = getattr(repaired, "primary_visual_strategy", "") or sem["primary_visual_strategy"]
@@ -1186,19 +1314,30 @@ class SceneVisualPlanner:
             repaired.fallback_generation_prompt = sem["fallback_generation_prompt"]
 
         # 1. Subject validation
-        if not repaired.main_subject or len(repaired.main_subject.strip()) < 3:
-            errors.append("Empty or trivial main_subject.")
-            sem = cls.resolve_semantic_strategies(repaired.exact_narration)
-            repaired.main_subject = sem["required_entities"][0] if sem["required_entities"] else "contemplative subject reflecting on cosmic guidance"
-            repaired.entity_key = sem["visual_intent"]
+        generic_words = {"placeholder", "image", "visual", "something", "tbd", "graphic", "picture", "generic", "undefined"}
+        subj = getattr(repaired, "main_subject", "") or getattr(repaired, "_primary_subject", "")
+        if not subj or len(subj.strip()) < 3 or any(w == subj.lower().strip() for w in generic_words):
+            if any(w == subj.lower().strip() for w in generic_words):
+                errors.append(f"Generic main_subject detected: '{subj}'.")
+            else:
+                errors.append("Empty or trivial main_subject.")
 
-        # Check for generic placeholders
-        generic_words = {"placeholder", "image", "visual", "something", "tbd", "graphic", "picture"}
-        if any(w == repaired.main_subject.lower() for w in generic_words):
-            errors.append(f"Generic main_subject detected: '{repaired.main_subject}'.")
-            sem = cls.resolve_semantic_strategies(repaired.exact_narration)
-            repaired.main_subject = sem["required_entities"][0] if sem["required_entities"] else "contemplative subject reflecting on cosmic guidance"
-            repaired.entity_key = sem["visual_intent"]
+            if not is_astrology:
+                ad_spec = adapter.resolve_scene_visual(
+                    {"spoken_line": repaired.exact_narration, "on_screen_text": repaired.core_meaning},
+                    topic="",
+                    scene_idx=repaired.scene_idx,
+                    total_scenes=5,
+                )
+                repaired.main_subject = ad_spec.primary_subject
+                repaired._primary_subject = ad_spec.primary_subject
+                repaired.secondary_subjects = ad_spec.secondary_subjects
+                repaired.entity_key = ad_spec.object_3d_type
+            else:
+                sem = cls.resolve_semantic_strategies(repaired.exact_narration, niche="astrology")
+                repaired.main_subject = sem["required_entities"][0] if sem["required_entities"] else "contemplative subject reflecting on cosmic guidance"
+                repaired._primary_subject = repaired.main_subject
+                repaired.entity_key = sem["visual_intent"]
 
         # 2. Composition validation
         if not repaired.composition:
@@ -1206,19 +1345,25 @@ class SceneVisualPlanner:
         if not repaired.camera_framing:
             repaired.camera_framing = "50mm cinematic lens, shallow depth of field"
         if not repaired.lighting:
-            repaired.lighting = "warm golden hour lighting with soft atmospheric diffusion"
+            repaired.lighting = "warm golden hour lighting with soft atmospheric diffusion" if is_astrology else "dynamic cinematic lighting"
         elif "gold" in repaired.lighting.lower() and "golden" not in repaired.lighting.lower():
             repaired.lighting += ", warm golden radiance"
         if not repaired.color_palette:
-            repaired.color_palette = "warm gold, deep amber, dark charcoal"
+            repaired.color_palette = "warm gold, deep amber, dark charcoal" if is_astrology else "obsidian, electric cyan, vibrant accents"
 
-        # 3. Contradiction repairs: e.g. daytime sun in a midnight cosmic setting
+        # 3. Contradiction repairs
         if "midnight" in repaired.time_of_day.lower() and "bright daylight" in repaired.lighting.lower():
             errors.append("Contradictory lighting vs time of day.")
             repaired.lighting = "soft silvery moonlight and subtle deep blue ambient fill"
 
         # 4. Mandatory exclusions
         mandatory_exclusions = ["text overlays", "watermarks", "synthetic 3D rings", "CGI cartoons", "insects", "food"]
+        if not is_astrology:
+            mandatory_exclusions.extend([
+                "saturn", "shani", "kundli", "kundali", "vedic chart", "horoscope chart",
+                "temple oil lamps", "sacred flames", "rudraksha beads", "floating planets in space",
+                "generic zodiac wheel", "generic cartoon temple"
+            ])
         for exc in mandatory_exclusions:
             if exc not in repaired.forbidden_visual_elements:
                 repaired.forbidden_visual_elements.append(exc)
@@ -1228,8 +1373,9 @@ class SceneVisualPlanner:
 
         # 6. Rebuild generation prompt if missing or generic
         if not repaired.generation_prompt or len(repaired.generation_prompt.split()) < 8:
+            sec_clause = f", featuring {', '.join(repaired.secondary_subjects[:2])}" if getattr(repaired, "secondary_subjects", None) else ""
             repaired.generation_prompt = (
-                f"cinematic photorealistic 9:16 vertical luxury photograph of {repaired.main_subject}, "
+                f"cinematic photorealistic 9:16 vertical luxury photograph of {repaired.main_subject}{sec_clause}, "
                 f"{repaired.subject_action}, {repaired.environment}, "
                 f"lighting: {repaired.lighting}, {repaired.composition}, "
                 f"warm 35mm film grain, 8k resolution, authentic organic textures, "
@@ -1237,9 +1383,6 @@ class SceneVisualPlanner:
             )
 
         # 7. Strict 3D Object Normalization and Niche Alignment
-        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
-        from app.video.engine_3d import Engine3D
-        adapter = NicheVisualAdapterRegistry.get_adapter(repaired.niche)
         if not getattr(repaired, "object_3d_type", None) or repaired.object_3d_type in ("unknown", "generic", "auto"):
             ad_spec = adapter.resolve_scene_visual(
                 {"spoken_line": repaired.exact_narration, "on_screen_text": repaired.core_meaning},
@@ -1253,6 +1396,50 @@ class SceneVisualPlanner:
         repaired.is_valid = True
         repaired.validation_errors = errors
         return repaired
+
+    @classmethod
+    def validate_scene_visual_integrity(cls, plan: SceneVisualPlan, niche: str) -> Tuple[bool, List[str]]:
+        """
+        Validates that a scene visual plan maintains absolute niche integrity,
+        has no forbidden astrology elements in non-astrology niches, has valid
+        multi-subject specifications, and uses a normalized 3D object identifier.
+        """
+        violations: List[str] = []
+        is_astrology = niche in ("astrology_spirituality", "astrology_vedic", "astrology")
+
+        # 1. Astrology isolation check
+        if not is_astrology:
+            astrology_tokens = [
+                "saturn", "shani", "kundli", "kundali", "vedic", "jyotish", "horoscope",
+                "temple", "mandir", "havan", "rudraksha", "deva", "puja", "shiva lingam",
+                "zodiac wheel", "celestial body with cassini rings"
+            ]
+            check_text = (
+                f"{plan.primary_subject} {getattr(plan, 'main_subject', '')} "
+                f"{' '.join(getattr(plan, 'secondary_subjects', []) or [])} "
+                f"{getattr(plan, 'scene_description', '')} {getattr(plan, 'object_3d_type', '')} "
+                f"{getattr(plan, 'generation_prompt', '')}"
+            ).lower()
+            for token in astrology_tokens:
+                if token in check_text:
+                    violations.append(f"Astrology visual element '{token}' leaked into {niche} scene.")
+
+        # 2. Subject integrity
+        subj = plan.primary_subject or getattr(plan, "main_subject", "")
+        if not subj or len(subj.strip()) < 3:
+            violations.append("Primary subject is missing or trivial.")
+        if subj.lower().strip() in ("placeholder", "something", "tbd", "undefined", "generic"):
+            violations.append(f"Generic placeholder primary subject: '{subj}'.")
+
+        # 3. 3D Object normalization check
+        obj_3d = getattr(plan, "object_3d_type", None)
+        if obj_3d:
+            from app.video.engine_3d import Engine3D
+            norm_3d = Engine3D.normalize_3d_object_type(obj_3d, niche=niche)
+            if " " in norm_3d and norm_3d not in ("neural_network", "candlestick_chart", "dna_helix", "barbell_rack"):
+                violations.append(f"Unnormalized natural language 3D object type: '{norm_3d}'.")
+
+        return (len(violations) == 0, violations)
 
     # =========================================================================
     # REEL-WIDE DEDUPLICATION & MULTI-SCENE PLANNING

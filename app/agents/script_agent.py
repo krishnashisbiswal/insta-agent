@@ -239,65 +239,124 @@ Return ONLY valid JSON in this exact structure:
     except Exception as exc:
         logger.warning(f"Gemini hook generation failed ({exc}). Using high-retention fallback hooks...")
         t_low = (topic or "").lower()
-        if any(k in t_low for k in ["rudraksha", "रुद्राक्ष", "mukhi"]):
-            h1_spoken = "क्या आपका 5-Mukhi Rudraksha आपकी कुंडली की energy से clash कर रहा है?"
-            h1_onscreen = "RUDRAKSHA ENERGY CLASH"
-            h2_spoken = "कुंडली के ग्रह तय करते हैं कि कौन सा रुद्राक्ष आपको सूट करेगा।"
-            h2_onscreen = "RUDRAKSHA KUNDLI RULES"
-        elif any(k in t_low for k in ["amethyst", "एमेथिस्ट"]):
-            h1_spoken = "क्या आपका Amethyst crystal आपकी कुंडली की energy से clash कर रहा है?"
-            h1_onscreen = "AMETHYST ENERGY CLASH"
-            h2_spoken = "कुंडली में शनि और गुरु तय करते हैं कि एमेथिस्ट काम करेगा या नहीं।"
-            h2_onscreen = "AMETHYST KUNDLI RULES"
-        elif any(k in t_low for k in ["pyrite", "पायराइट"]):
-            h1_spoken = "क्या आपका Pyrite stone आपकी wealth energy को block कर रहा है?"
-            h1_onscreen = "PYRITE MONEY CLASH"
-            h2_spoken = "कुंडली का दूसरा भाव तय करता है कि पायराइट काम करेगा या नहीं।"
-            h2_onscreen = "PYRITE WEALTH RULES"
-        elif any(k in t_low for k in ["citrine", "सिट्रीन"]):
-            h1_spoken = "क्या आपका Citrine stone आपकी कुंडली के धन भाव से clash कर रहा है?"
-            h1_onscreen = "CITRINE WEALTH CLASH"
-            h2_spoken = "कुंडली के 2nd और 11th भाव तय करते हैं कि सिट्रीन फल देगा या नहीं।"
-            h2_onscreen = "CITRINE WEALTH RULES"
-        elif any(k in t_low for k in ["tourmaline", "टूरमैलीन"]):
-            h1_spoken = "क्या आपका Black Tourmaline आपकी aura frequency से match नहीं कर रहा?"
-            h1_onscreen = "TOURMALINE SHIELD CLASH"
-            h2_spoken = "कुंडली के सुरक्षा भाव तय करते हैं कि टूरमैलीन काम करेगा या नहीं।"
-            h2_onscreen = "TOURMALINE AURA RULES"
-        elif any(k in t_low for k in ["sapphire", "neelam", "नीलम"]):
-            h1_spoken = "बिना कुंडली जांचे Neelam पहनना mental peace को क्यों disrupt कर सकता है?"
-            h1_onscreen = "NEELAM DANGER CLASH"
-            h2_spoken = "शनि की दृष्टि तय करती है कि नीलम वरदान बनेगा या भारी नुकसान देगा।"
-            h2_onscreen = "SHANI NEELAM RULES"
-        else:
-            h1_spoken = "टाइगर आई पहनने के बाद भी आपका मन शांत क्यों नहीं हो रहा?"
-            h1_onscreen = "TIGER EYE NOT WORKING"
-            h2_spoken = "कुंडली के ये पांच भाव तय करते हैं कि रत्न काम करेगा या नहीं।"
-            h2_onscreen = "5 KUNDLI CHART TURNING POINTS"
+        niche_id = getattr(profile, "niche_id", "") or ""
+        is_astro = (niche_id in ("astrology_spirituality", "astrology_vedic", "astrology")) or any(
+            k in t_low for k in ["kundli", "kundali", "jyotish", "horoscope", "shani", "graha", "gemstone", "rudraksha", "mukhi", "amethyst", "pyrite", "citrine", "tourmaline", "sapphire", "neelam"]
+        )
 
-        data = [
-            {
-                "id": "viral_hook_1",
-                "name": "The Unspoken Dilemma",
-                "spoken": h1_spoken,
-                "on_screen": h1_onscreen,
-                "why_it_works": "Direct emotional question addressing ineffective spiritual practice"
-            },
-            {
-                "id": "viral_hook_2",
-                "name": "The Chart Turning Point",
-                "spoken": h2_spoken,
-                "on_screen": h2_onscreen,
-                "why_it_works": "Numbered authority hook building curiosity about astrological turning points"
-            },
-            {
-                "id": "viral_hook_3",
-                "name": "Grounding Energy Truth",
-                "spoken": "आपकी बिखरी हुई एनर्जी को सिर्फ रत्न नहीं, सही ग्रह अलाइनमेंट ठीक करेगा।",
-                "on_screen": "FIX SCATTERED ENERGY",
-                "why_it_works": "Practical perspective shift from quick fixes to root cause"
-            }
-        ]
+        if not is_astro:
+            if "tech" in niche_id or "ai" in niche_id:
+                h1_spoken = f"Are you still building scalable architectures without optimized data pipelines?"
+                h1_onscreen = "AI PIPELINE BOTTLENECK"
+                h2_spoken = f"This single latency bottleneck is silently killing your server throughput."
+                h2_onscreen = "THROUGHPUT BOTTLENECK"
+                h3_spoken = f"Here is how senior engineers design resilient distributed clusters."
+                h3_onscreen = "DISTRIBUTED RESILIENCE"
+            elif "finan" in niche_id:
+                h1_spoken = f"Why ninety percent of retail investors lose money trying to time the market."
+                h1_onscreen = "MARKET TIMING TRAP"
+                h2_spoken = f"The mathematical truth behind compounding that changes everything."
+                h2_onscreen = "COMPOUNDING TRUTH"
+                h3_spoken = f"Here is how institutional funds hedge against severe drawdown cycles."
+                h3_onscreen = "DRAWDOWN SHIELD"
+            elif "fit" in niche_id:
+                h1_spoken = f"Why your training volume isn't building muscle and what to fix today."
+                h1_onscreen = "JUNK VOLUME TRAP"
+                h2_spoken = f"The mechanical tension rule that broke through my worst lifting plateau."
+                h2_onscreen = "MECHANICAL TENSION"
+                h3_spoken = f"Stop training to absolute failure if you want explosive strength gains."
+                h3_onscreen = "SMART HYPERTROPHY"
+            else:
+                h1_spoken = f"The critical mistake most people make when approaching {topic}."
+                h1_onscreen = "CRITICAL MISTAKE"
+                h2_spoken = f"Here is the proven framework that simplifies {topic} completely."
+                h2_onscreen = "PROVEN FRAMEWORK"
+                h3_spoken = f"Mastering this one principle will put you ahead in {topic}."
+                h3_onscreen = "CORE PRINCIPLE"
+
+            data = [
+                {
+                    "id": "viral_hook_1",
+                    "name": "The Unspoken Dilemma",
+                    "spoken": h1_spoken,
+                    "on_screen": h1_onscreen,
+                    "why_it_works": "Direct emotional question addressing inefficient industry practice"
+                },
+                {
+                    "id": "viral_hook_2",
+                    "name": "The Fundamental Principle",
+                    "spoken": h2_spoken,
+                    "on_screen": h2_onscreen,
+                    "why_it_works": "Numbered authority hook building curiosity around root cause"
+                },
+                {
+                    "id": "viral_hook_3",
+                    "name": "Core Strategic Shift",
+                    "spoken": h3_spoken,
+                    "on_screen": h3_onscreen,
+                    "why_it_works": "Action-oriented perspective shift"
+                }
+            ]
+        else:
+            if any(k in t_low for k in ["rudraksha", "रुद्राक्ष", "mukhi"]):
+                h1_spoken = "क्या आपका 5-Mukhi Rudraksha आपकी कुंडली की energy से clash कर रहा है?"
+                h1_onscreen = "RUDRAKSHA ENERGY CLASH"
+                h2_spoken = "कुंडली के ग्रह तय करते हैं कि कौन सा रुद्राक्ष आपको सूट करेगा।"
+                h2_onscreen = "RUDRAKSHA KUNDLI RULES"
+            elif any(k in t_low for k in ["amethyst", "एमेथिस्ट"]):
+                h1_spoken = "क्या आपका Amethyst crystal आपकी कुंडली की energy से clash कर रहा है?"
+                h1_onscreen = "AMETHYST ENERGY CLASH"
+                h2_spoken = "कुंडली में शनि और गुरु तय करते हैं कि एमेथिस्ट काम करेगा या नहीं।"
+                h2_onscreen = "AMETHYST KUNDLI RULES"
+            elif any(k in t_low for k in ["pyrite", "पायराइट"]):
+                h1_spoken = "क्या आपका Pyrite stone आपकी wealth energy को block कर रहा है?"
+                h1_onscreen = "PYRITE MONEY CLASH"
+                h2_spoken = "कुंडली का दूसरा भाव तय करता है कि पायराइट काम करेगा या नहीं।"
+                h2_onscreen = "PYRITE WEALTH RULES"
+            elif any(k in t_low for k in ["citrine", "सिट्रीन"]):
+                h1_spoken = "क्या आपका Citrine stone आपकी कुंडली के धन भाव से clash कर रहा है?"
+                h1_onscreen = "CITRINE WEALTH CLASH"
+                h2_spoken = "कुंडली के 2nd और 11th भाव तय करते हैं कि सिट्रीन फल देगा या नहीं।"
+                h2_onscreen = "CITRINE WEALTH RULES"
+            elif any(k in t_low for k in ["tourmaline", "टूरमैलीन"]):
+                h1_spoken = "क्या आपका Black Tourmaline आपकी aura frequency से match नहीं कर रहा?"
+                h1_onscreen = "TOURMALINE SHIELD CLASH"
+                h2_spoken = "कुंडली के सुरक्षा भाव तय करते हैं कि टूरमैलीन काम करेगा या नहीं।"
+                h2_onscreen = "TOURMALINE AURA RULES"
+            elif any(k in t_low for k in ["sapphire", "neelam", "नीलम"]):
+                h1_spoken = "बिना कुंडली जांचे Neelam पहनना mental peace को क्यों disrupt कर सकता है?"
+                h1_onscreen = "NEELAM DANGER CLASH"
+                h2_spoken = "शनि की दृष्टि तय करती है कि नीलम वरदान बनेगा या भारी नुकसान देगा।"
+                h2_onscreen = "SHANI NEELAM RULES"
+            else:
+                h1_spoken = "टाइगर आई पहनने के बाद भी आपका मन शांत क्यों नहीं हो रहा?"
+                h1_onscreen = "TIGER EYE NOT WORKING"
+                h2_spoken = "कुंडली के ये पांच भाव तय करते हैं कि रत्न काम करेगा या नहीं।"
+                h2_onscreen = "5 KUNDLI CHART TURNING POINTS"
+
+            data = [
+                {
+                    "id": "viral_hook_1",
+                    "name": "The Unspoken Dilemma",
+                    "spoken": h1_spoken,
+                    "on_screen": h1_onscreen,
+                    "why_it_works": "Direct emotional question addressing ineffective spiritual practice"
+                },
+                {
+                    "id": "viral_hook_2",
+                    "name": "The Chart Turning Point",
+                    "spoken": h2_spoken,
+                    "on_screen": h2_onscreen,
+                    "why_it_works": "Numbered authority hook building curiosity about astrological turning points"
+                },
+                {
+                    "id": "viral_hook_3",
+                    "name": "Grounding Energy Truth",
+                    "spoken": "आपकी बिखरी हुई एनर्जी को सिर्फ रत्न नहीं, सही ग्रह अलाइनमेंट ठीक करेगा।",
+                    "on_screen": "FIX SCATTERED ENERGY",
+                    "why_it_works": "Practical perspective shift from quick fixes to root cause"
+                }
+            ]
 
     if isinstance(data, list):
         raw_hooks = data
@@ -896,17 +955,21 @@ def segment_narration_into_scenes(
     return scenes
 
 
-def sanitize_script_dialogue(scenes: List[Dict[str, Any]], topic: str = "") -> List[Dict[str, Any]]:
+def sanitize_script_dialogue(scenes: List[Dict[str, Any]], topic: str = "", niche: str = "") -> List[Dict[str, Any]]:
     """
     Sanitizes scenes to guarantee:
-    1. Pure Devanagari Hindi humanization.
-    2. Consultation case study framing (zero first-person blunders).
+    1. Pure natural humanized dialogue.
+    2. Consultation case study framing for astrology (zero first-person blunders).
     3. Strict anti-repetition (bans 'पैंतालीस लाख' or '45 lakhs' or repetitive numerical loss).
     4. Zero degree jargon.
     5. Zero remedies & zero mantras.
-    6. Divine reverence for celestial entities.
+    6. Non-astrology niches strictly quarantined from astrological/Vedic terms.
     7. Unsupported claim protection (no medical cures or guaranteed wealth).
     """
+    is_astrology = (niche in ("astrology_spirituality", "astrology_vedic", "astrology")) or any(
+        k in (topic or "").lower() for k in ["kundli", "kundali", "jyotish", "horoscope", "shani", "graha", "gemstone", "rudraksha"]
+    )
+
     graha_map = {
         "surya": {"dev": "सूर्य देव", "alt": "सूर्य", "en": "Sun"},
         "sun": {"dev": "सूर्य देव", "alt": "सूर्य", "en": "Sun"},
@@ -932,49 +995,80 @@ def sanitize_script_dialogue(scenes: List[Dict[str, Any]], topic: str = "") -> L
         "ketu": {"dev": "केतु देव", "alt": "केतु", "en": "Ketu"},
     }
     detected_graha = None
-    topic_lower = (topic or "").lower()
-    for k, v in graha_map.items():
-        if k in topic_lower:
-            detected_graha = v
-            break
+    if is_astrology:
+        topic_lower = (topic or "").lower()
+        for k, v in graha_map.items():
+            if k in topic_lower:
+                detected_graha = v
+                break
 
     sanitized_scenes = []
     for sc in scenes:
         item = dict(sc)
         line = clean_and_humanize_text(item.get("spoken_line", ""))
-        # Transform first-person rookie mistakes to consulting astrologer client case studies
-        line = re.sub(r"\b(?:मैंने|मुझे)\s+(?:अपनी\s+)?कुंडली\s+बिना\s+(?:देखे|दिखाए|जांचे)\b", "हमारे एक क्लाइंट ने बिना कुंडली जांचे", line)
-        line = re.sub(r"\bजब\s+मैंने\s+अपनी\s+कुंडली\b", "जब हमारे एक क्लाइंट ने अपनी कुंडली", line)
-        line = re.sub(r"\bजब\s+मैंने\b", "जब हमारे एक क्लाइंट ने", line)
-        line = re.sub(r"\bमैंने\s+गलत\s+तरीके\s+से\b", "हमारे एक क्लाइंट ने गलत तरीके से", line)
-        line = re.sub(r"\bमेरा\s+नुकसान\s+हुआ\b", "क्लाइंट को बड़ी रुकावटों का सामना करना पड़ा", line)
-        line = re.sub(r"\bमुझे\s+भारी\s+नुकसान\s+हुआ\b", "क्लाइंट के जीवन में अप्रत्याशित चुनौतियाँ आईं", line)
-        line = re.sub(r"\bमुझसे\s+गलती\s+हुई\b", "क्लाइंट से यह चूक हुई", line)
-        # Strict ban on repetitive 45 lakhs
-        line = re.sub(r"(?:पैंतालीस|पैंतालीस\s*लाख|45\s*लाख|45\s*lakhs?)\s*(?:का\s*)?(?:भारी\s*)?नुकसान\s*(?:हुआ)?", "अचानक गंभीर रुकावटों का सामना करना पड़ा", line, flags=re.I)
-        
-        on_screen = item.get("on_screen_text", "")
-        on_screen = re.sub(r"\b45\s*LAKHS?\s*(?:LOST)?\b", "MAJOR SETBACK", on_screen, flags=re.I)
-        on_screen = re.sub(r"\b45\s*LAKH\s*LOSS\b", "MAJOR SETBACK", on_screen, flags=re.I)
 
-        # Strict negative constraint: purge degree references
-        line = re.sub(r"\b(बिना|की|के)?\s*(सटीक\s*)?डिग्री(यों)?\s*(जांचे|देखे|के)?", "दशा और गोचर समझे", line)
-        line = re.sub(r"\bडिग्री(यों)?\b", "स्थिति", line)
-        line = re.sub(r"\bअंश(ों)?\b", "दशा", line)
-        line = re.sub(r"\bdegrees?\b", "placements", line, flags=re.I)
+        if is_astrology:
+            # Transform first-person rookie mistakes to consulting astrologer client case studies
+            line = re.sub(r"\b(?:मैंने|मुझे)\s+(?:अपनी\s+)?कुंडली\s+बिना\s+(?:देखे|दिखाए|जांचे)\b", "हमारे एक क्लाइंट ने बिना कुंडली जांचे", line)
+            line = re.sub(r"\bजब\s+मैंने\s+अपनी\s+कुंडली\b", "जब हमारे एक क्लाइंट ने अपनी कुंडली", line)
+            line = re.sub(r"\bजब\s+मैंने\b", "जब हमारे एक क्लाइंट ने", line)
+            line = re.sub(r"\bमैंने\s+गलत\s+तरीके\s+से\b", "हमारे एक क्लाइंट ने गलत तरीके से", line)
+            line = re.sub(r"\bमेरा\s+नुकसान\s+हुआ\b", "क्लाइंट को बड़ी रुकावटों का सामना करना पड़ा", line)
+            line = re.sub(r"\bमुझे\s+भारी\s+नुकसान\s+हुआ\b", "क्लाइंट के जीवन में अप्रत्याशित चुनौतियाँ आईं", line)
+            line = re.sub(r"\bमुझसे\s+गलती\s+हुई\b", "क्लाइंट से यह चूक हुई", line)
+            # Strict ban on repetitive 45 lakhs
+            line = re.sub(r"(?:पैंतालीस|पैंतालीस\s*लाख|45\s*लाख|45\s*lakhs?)\s*(?:का\s*)?(?:भारी\s*)?नुकसान\s*(?:हुआ)?", "अचानक गंभीर रुकावटों का सामना करना पड़ा", line, flags=re.I)
 
-        # STRICT MANDATE - ZERO REMEDIES & ZERO MANTRAS
-        line = re.sub(r"ॐ\s*[\u0900-\u097F\s]+?(?:नमः|स्वाहा|फट्|वषट्)", "", line)
-        line = re.sub(r"\bॐ\b", "", line)
-        line = re.sub(r"\b(?:बीज\s*मंत्र|वैदिक\s*मंत्र|मंत्र\s*जप|मंत्रों?)\b", "कुंडली नियम", line)
-        line = re.sub(r"\b(?:mantras?|beej\s*mantra)\b", "chart placement", line, flags=re.I)
-        line = re.sub(r"\b(?:पांचवां\s*उपाय|अचूक\s*उपाय|वैदिक\s*उपाय|सरल\s*उपाय)\b", "पांचवां नियम", line)
-        line = re.sub(r"\bउपायों?\b", "नियम", line)
-        line = re.sub(r"\b(यह|सच्चा|प्राकृतिक|सिद्ध)?\s*रत्न\s*(पहनें|धारण करें|पहनना चाहिए)\b", "बिना कुंडली जांचे कोई रत्न न पहनें", line)
-        line = re.sub(r"\bरत्न\s*पहनने\s*के\s*नियम\b", "कुंडली भाव के नियम", line)
-        line = re.sub(r"\bहवन\s*करें\b", "परामर्श लें", line)
-        line = re.sub(r"\bदान\s*करें\b", "स्थिति जांचें", line)
-        line = re.sub(r"\s{2,}", " ", line).strip()
+            # Strict negative constraint: purge degree references
+            line = re.sub(r"\b(बिना|की|के)?\s*(सटीक\s*)?डिग्री(यों)?\s*(जांचे|देखे|के)?", "दशा और गोचर समझे", line)
+            line = re.sub(r"\bडिग्री(यों)?\b", "स्थिति", line)
+            line = re.sub(r"\bअंश(ों)?\b", "दशा", line)
+            line = re.sub(r"\bdegrees?\b", "placements", line, flags=re.I)
+
+            # STRICT MANDATE - ZERO REMEDIES & ZERO MANTRAS
+            line = re.sub(r"ॐ\s*[\u0900-\u097F\s]+?(?:नमः|स्वाहा|फट्|वषट्)", "", line)
+            line = re.sub(r"\bॐ\b", "", line)
+            line = re.sub(r"\b(?:बीज\s*मंत्र|वैदिक\s*मंत्र|मंत्र\s*जप|मंत्रों?)\b", "कुंडली नियम", line)
+            line = re.sub(r"\b(?:mantras?|beej\s*mantra)\b", "chart placement", line, flags=re.I)
+            line = re.sub(r"\b(?:पांचवां\s*उपाय|अचूक\s*उपाय|वैदिक\s*उपाय|सरल\s*उपाय)\b", "पांचवां नियम", line)
+            line = re.sub(r"\bउपायों?\b", "नियम", line)
+            line = re.sub(r"\b(यह|सच्चा|प्राकृतिक|सिद्ध)?\s*रत्न\s*(पहनें|धारण करें|पहनना चाहिए)\b", "बिना कुंडली जांचे कोई रत्न न पहनें", line)
+            line = re.sub(r"\bरत्न\s*पहनने\s*के\s*नियम\b", "कुंडली भाव के नियम", line)
+            line = re.sub(r"\bहवन\s*करें\b", "परामर्श लें", line)
+            line = re.sub(r"\bदान\s*करें\b", "स्थिति जांचें", line)
+
+            # Strict reverence constraint: eliminate generic pronouns ("यह ग्रह", "इस ग्रह")
+            if detected_graha:
+                dev_name = detected_graha["dev"]
+                alt_name = detected_graha["alt"]
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+का\b", f"{alt_name} का", line)
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+की\b", f"{alt_name} की", line)
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+के\b", f"{alt_name} के", line)
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+को\b", f"{dev_name} को", line)
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+से\b", f"{dev_name} से", line)
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+पर\b", f"{alt_name} पर", line)
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+में\b", f"{alt_name} में", line)
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\b", dev_name, line)
+                line = re.sub(r"\bउक्त\s+ग्रह\b", dev_name, line)
+                line = re.sub(r"\bग्रह\s+की\s+ऊर्जा\b", f"{alt_name} की ऊर्जा", line)
+                line = re.sub(r"\bग्रह\s+का\s+प्रभाव\b", f"{alt_name} का प्रभाव", line)
+                line = re.sub(r"\bग्रह\s+कमजोर\b", f"{dev_name} कमजोर", line)
+                line = re.sub(r"\bकमजोर\s+ग्रह\b", f"कमजोर {alt_name}", line)
+                line = re.sub(r"\bthis\s+planet\b", f"Lord {detected_graha['en']}", line, flags=re.I)
+            else:
+                line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\b", "संबंधित ग्रह", line)
+                line = re.sub(r"\bthis\s+planet\b", "this celestial placement", line, flags=re.I)
+
+            line = re.sub(r"\s{2,}", " ", line).strip()
+            if not line or len(line.strip()) < 5:
+                line = "कुंडली के नियमों को गहराई से समझें और सही मार्गदर्शन प्राप्त करें।"
+        else:
+            # NON-ASTROLOGY: Purge any accidental Vedic / astrology leaks and maintain clean domain language
+            line = re.sub(r"\b(?:kundli|kundali|horoscope|birth\s*chart|jyotish|vedic|shani|rahu|ketu|mangal|graha)\b", "", line, flags=re.I)
+            line = re.sub(r"(?:कुंडली|जन्मपत्रिका|ज्योतिष|शनि|राहु|केतु|ग्रह|रत्न)", "", line)
+            line = re.sub(r"\s{2,}", " ", line).strip()
+            if not line or len(line.strip()) < 5:
+                line = f"Master the core fundamental principles of {topic or 'this discipline'} with clarity."
 
         # Strict claim safety: Medical and physical illness claims
         line = re.sub(r"\b(?:बीमारी|रोग|कैंसर|डायबिटीज|ब्लड\s*प्रेशर)\s*(?:ठीक|खत्म|दूर|जड़\s*से)\s*(?:करता|होती|होगा)?\b", "मानसिक शांति और एकाग्रता में सहायक है", line)
@@ -984,47 +1078,29 @@ def sanitize_script_dialogue(scenes: List[Dict[str, Any]], topic: str = "") -> L
         line = re.sub(r"\b(?:करोड़पति|अरबपति|रातोंरात\s*अमीर)\s*(?:बन\s*जाएंगे|बनाता\s*है)?\b", "कार्यक्षेत्र में अनुशासन और स्पष्टता", line)
         line = re.sub(r"\b(?:guaranteed\s+wealth|get\s+rich\s+overnight|guaranteed\s+money)\b", "professional discipline and focus", line, flags=re.I)
 
-        # Strict reverence constraint: eliminate generic pronouns ("यह ग्रह", "इस ग्रह")
-        if detected_graha:
-            dev_name = detected_graha["dev"]
-            alt_name = detected_graha["alt"]
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+का\b", f"{alt_name} का", line)
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+की\b", f"{alt_name} की", line)
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+के\b", f"{alt_name} के", line)
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+को\b", f"{dev_name} को", line)
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+से\b", f"{dev_name} से", line)
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+पर\b", f"{alt_name} पर", line)
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\s+में\b", f"{alt_name} में", line)
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\b", dev_name, line)
-            line = re.sub(r"\bउक्त\s+ग्रह\b", dev_name, line)
-            line = re.sub(r"\bग्रह\s+की\s+ऊर्जा\b", f"{alt_name} की ऊर्जा", line)
-            line = re.sub(r"\bग्रह\s+का\s+प्रभाव\b", f"{alt_name} का प्रभाव", line)
-            line = re.sub(r"\bग्रह\s+कमजोर\b", f"{dev_name} कमजोर", line)
-            line = re.sub(r"\bकमजोर\s+ग्रह\b", f"कमजोर {alt_name}", line)
-            line = re.sub(r"\bthis\s+planet\b", f"Lord {detected_graha['en']}", line, flags=re.I)
-        else:
-            line = re.sub(r"\b(यह|इस|उस)\s+ग्रह\b", "संबंधित ग्रह", line)
-            line = re.sub(r"\bthis\s+planet\b", "this celestial placement", line, flags=re.I)
-
-        line = re.sub(r"\s{2,}", " ", line).strip()
-        if not line or len(line.strip()) < 5:
-            line = "कुंडली के नियमों को गहराई से समझें और सही मार्गदर्शन प्राप्त करें।"
-
         item["spoken_line"] = line
 
-        # Enforce on-screen text word limit & sanitize
-        clean_card = re.sub(r"\b(?:MY\s+FINANCES|MY\s+CAREER|MY\s+LIFE|MY\s+MISTAKE)\b", "CLIENT FINANCES", on_screen, flags=re.I)
-        clean_card = re.sub(r"\bRUINED\s+MY\b", "RUINED CLIENT", clean_card, flags=re.I)
-        clean_card = re.sub(r"\bCOST\s+ME\b", "COST CLIENT", clean_card, flags=re.I)
-        clean_card = re.sub(r"\bI\s+LOST\b", "CLIENT LOST", clean_card, flags=re.I)
-        clean_card = re.sub(r"\bDEGREES?\b", "RULES", clean_card, flags=re.I)
-        clean_card = re.sub(r"\bDEAD DEGREES\b", "WRONG ENERGIES", clean_card, flags=re.I)
-        clean_card = re.sub(r"\b(?:SACRED\s+BEEJ\s+REMEDY|SACRED\s+REMEDY\s*&\s*STONE|SACRED\s+REMEDY|VEDIC\s+REMEDY|REMEDY\s*&\s*STONE)\b", "AVOID BLIND REMEDIES", clean_card, flags=re.I)
-        if not re.search(r"AVOID BLIND REMEDIES", clean_card, re.I):
-            clean_card = re.sub(r"\b(?:REMEDY|REMEDIES|UPAY|BEEJ|MANTRA)\b", "PLACEMENT", clean_card, flags=re.I)
-        if detected_graha:
-            clean_card = re.sub(r"\bTHIS PLANET\b", detected_graha["en"].upper(), clean_card, flags=re.I)
-            clean_card = re.sub(r"\bYEH GRAH\b", detected_graha["dev"], clean_card, flags=re.I)
+        # On-screen card sanitation
+        on_screen = item.get("on_screen_text", "")
+        on_screen = re.sub(r"\b45\s*LAKHS?\s*(?:LOST)?\b", "MAJOR SETBACK", on_screen, flags=re.I)
+        on_screen = re.sub(r"\b45\s*LAKH\s*LOSS\b", "MAJOR SETBACK", on_screen, flags=re.I)
+        clean_card = re.sub(r"\b(?:MY\s+FINANCES|MY\s+CAREER|MY\s+LIFE|MY\s+MISTAKE)\b", "CLIENT FINANCES" if is_astrology else "KEY PROCESS", on_screen, flags=re.I)
+        clean_card = re.sub(r"\bRUINED\s+MY\b", "RUINED CLIENT" if is_astrology else "CRITICAL DEFICIT", clean_card, flags=re.I)
+        clean_card = re.sub(r"\bCOST\s+ME\b", "COST CLIENT" if is_astrology else "MAJOR BOTTLENECK", clean_card, flags=re.I)
+        clean_card = re.sub(r"\bI\s+LOST\b", "CLIENT LOST" if is_astrology else "CRITICAL LOSS", clean_card, flags=re.I)
+        clean_card = re.sub(r"\bDEGREES?\b", "RULES" if is_astrology else "PARAMETERS", clean_card, flags=re.I)
+
+        if is_astrology:
+            clean_card = re.sub(r"\bDEAD DEGREES\b", "WRONG ENERGIES", clean_card, flags=re.I)
+            clean_card = re.sub(r"\b(?:SACRED\s+BEEJ\s+REMEDY|SACRED\s+REMEDY\s*&\s*STONE|SACRED\s+REMEDY|VEDIC\s+REMEDY|REMEDY\s*&\s*STONE)\b", "AVOID BLIND REMEDIES", clean_card, flags=re.I)
+            if not re.search(r"AVOID BLIND REMEDIES", clean_card, re.I):
+                clean_card = re.sub(r"\b(?:REMEDY|REMEDIES|UPAY|BEEJ|MANTRA)\b", "PLACEMENT", clean_card, flags=re.I)
+            if detected_graha:
+                clean_card = re.sub(r"\bTHIS PLANET\b", detected_graha["en"].upper(), clean_card, flags=re.I)
+                clean_card = re.sub(r"\bYEH GRAH\b", detected_graha["dev"], clean_card, flags=re.I)
+        else:
+            clean_card = re.sub(r"\b(?:KUNDLI|HOROSCOPE|VEDIC|ASTROLOGY|PLANETS?|SHANI|RAHU)\b", "CORE SYSTEM", clean_card, flags=re.I)
+
         # Purge any robotic "1. ", "2. ", "3. " or "BENEFIT 1" from on-screen cards
         clean_card = re.sub(r"^[1-9]\s*[\.\)]\s*", "", clean_card).strip()
         clean_card = re.sub(r"\b(?:BENEFIT|POINT|SIGN|MISTAKE|RULE)\s*[1-9]\b", "", clean_card, flags=re.I).strip()
@@ -1036,11 +1112,13 @@ def sanitize_script_dialogue(scenes: List[Dict[str, Any]], topic: str = "") -> L
 
         if "badge" in item:
             badge_text = clean_and_humanize_text(item["badge"]).upper()
-            # Strictly purge any "1 OF 5", "2 OF 5", "1 OF 3" or numbered prefix from badge
             badge_text = re.sub(r"\b(?:BENEFIT|GUIDE|MISTAKE|POINT|SIGN|ISSUE|RULE|INSIGHT|TRUTH|PLACEMENT|LESSON)?\s*\d+\s*(?:OF|/)\s*\d+\b", "", badge_text, flags=re.I).strip()
             badge_text = re.sub(r"^[1-9]\s*[\.\)]\s*", "", badge_text).strip()
-            badge_text = re.sub(r"\bVEDIC REMEDY & ADVICE\b", "CHECK PLACEMENT & DM US", badge_text)
-            badge_text = re.sub(r"\b(?:REMEDY|REMEDIES|UPAY|MANTRA)\b", "PLACEMENT", badge_text)
+            if is_astrology:
+                badge_text = re.sub(r"\bVEDIC REMEDY & ADVICE\b", "CHECK PLACEMENT & DM US", badge_text)
+                badge_text = re.sub(r"\b(?:REMEDY|REMEDIES|UPAY|MANTRA)\b", "PLACEMENT", badge_text)
+            else:
+                badge_text = re.sub(r"\b(?:VEDIC|ASTROLOGY|REMEDY|REMEDIES|UPAY|MANTRA|KUNDLI)\b", "KEY INSIGHT", badge_text)
             item["badge"] = badge_text
 
         sanitized_scenes.append(item)
@@ -1055,9 +1133,245 @@ def _generate_fallback_reel_data(
     total_scenes_target: int = 7,
     num_points: int = 5,
 ) -> Dict[str, Any]:
-    """Generates structured 7-scene retention fallback data smartly adapted to the topic."""
+    """Generates structured retention fallback data smartly adapted to the topic and niche."""
     t_lower = (topic or "").lower()
+    niche_id = getattr(profile, "niche_id", "") or "general"
+    is_astrology = (niche_id in ("astrology_spirituality", "astrology_vedic", "astrology")) or any(
+        k in t_lower for k in ["kundli", "kundali", "jyotish", "horoscope", "shani", "graha", "gemstone", "rudraksha", "mukhi", "amethyst", "pyrite", "citrine", "tourmaline", "sapphire", "neelam"]
+    )
 
+    if not is_astrology:
+        # PURE NICHE-INDEPENDENT FALLBACK GENERATION
+        hook_text = selected_hook.get("spoken", f"Are you making this critical mistake in {topic}?") if selected_hook else f"Are you making this critical mistake in {topic}?"
+        hook_on_screen = selected_hook.get("on_screen", "CRITICAL MISTAKE") if selected_hook else "CRITICAL MISTAKE"
+
+        if "tech" in niche_id or "ai" in niche_id:
+            scenes = [
+                {
+                    "scene_num": 1,
+                    "spoken_line": hook_text,
+                    "on_screen_text": hook_on_screen.upper(),
+                    "badge": "CORE TECH ARCHITECTURE",
+                    "visual_description": "Futuristic neural network data cluster with glowing nodes and synaptic connections in dark glass datacenter",
+                    "estimated_seconds": 3.8,
+                },
+                {
+                    "scene_num": 2,
+                    "spoken_line": f"The biggest bottleneck in {topic} is unoptimized data flow and high architectural latency.",
+                    "on_screen_text": "LATENCY BOTTLENECK",
+                    "badge": "SYSTEM BOTTLENECK",
+                    "visual_description": "Server rack with glowing optical fiber data streams and blue pulse signals",
+                    "estimated_seconds": 4.2,
+                },
+                {
+                    "scene_num": 3,
+                    "spoken_line": "Monolithic pipelines collapse as request volume scales exponentially beyond cluster capacity.",
+                    "on_screen_text": "SCALE FAILURE",
+                    "badge": "ROOT CAUSE",
+                    "visual_description": "High-speed distributed compute node topology with load balancing visualizer",
+                    "estimated_seconds": 4.5,
+                },
+                {
+                    "scene_num": 4,
+                    "spoken_line": "Transitioning to asynchronous distributed workers decouples state and boosts throughput by 400 percent.",
+                    "on_screen_text": "ASYNC WORKERS",
+                    "badge": "KEY STRATEGY",
+                    "visual_description": "Microchip processor blueprint with glowing copper traces and data streams",
+                    "estimated_seconds": 4.5,
+                },
+                {
+                    "scene_num": 5,
+                    "spoken_line": "This single architecture upgrade eliminates downtime and slashes inference latency below fifty milliseconds.",
+                    "on_screen_text": "SUB-50MS LATENCY",
+                    "badge": "MEASURED OUTCOME",
+                    "visual_description": "Clean modern technology dashboard showing 99.99% uptime metrics",
+                    "estimated_seconds": 4.2,
+                },
+                {
+                    "scene_num": 6,
+                    "spoken_line": f"Save this reel to optimize your tech stack, and follow for more engineering breakdowns on {topic}.",
+                    "on_screen_text": "SAVE & FOLLOW",
+                    "badge": "NEXT ACTION",
+                    "visual_description": "Sleek obsidian developer workstation with multi-monitor code and architecture views",
+                    "estimated_seconds": 3.8,
+                },
+            ]
+            caption = f"Stop building unscalable pipelines in {topic}. Here is the production architecture blueprint 🚀 Save and share with your team!"
+            hashtags = ["#ArtificialIntelligence", "#MachineLearning", "#SoftwareEngineering", "#TechStack", "#DeveloperLife"]
+        elif "finan" in niche_id:
+            scenes = [
+                {
+                    "scene_num": 1,
+                    "spoken_line": hook_text,
+                    "on_screen_text": hook_on_screen.upper(),
+                    "badge": "WEALTH PROTOCOL",
+                    "visual_description": "Luminous multi-screen financial analytics terminal with real-time volatility graphs",
+                    "estimated_seconds": 3.8,
+                },
+                {
+                    "scene_num": 2,
+                    "spoken_line": f"Most investors lose capital in {topic} because they mistake market noise for fundamental value.",
+                    "on_screen_text": "MARKET NOISE ERROR",
+                    "badge": "CAPITAL RISK",
+                    "visual_description": "Candlestick price chart with moving averages and volatility bands on dark monitor",
+                    "estimated_seconds": 4.2,
+                },
+                {
+                    "scene_num": 3,
+                    "spoken_line": "Chasing short-term spikes triggers heavy fee friction and devastating drawdown cycles.",
+                    "on_screen_text": "DRAWDOWN CYCLE",
+                    "badge": "ROOT CAUSE",
+                    "visual_description": "Macro view of polished gold bullion bars on dark granite boardroom table",
+                    "estimated_seconds": 4.5,
+                },
+                {
+                    "scene_num": 4,
+                    "spoken_line": "Institutional capital applies dynamic risk parity and asymmetric risk-reward positioning.",
+                    "on_screen_text": "RISK PARITY SHIELD",
+                    "badge": "KEY STRATEGY",
+                    "visual_description": "Precision brass balance scales weighing golden sovereign coins beside ledger",
+                    "estimated_seconds": 4.5,
+                },
+                {
+                    "scene_num": 5,
+                    "spoken_line": "Consistent compounding discipline beats emotional timing across every single market cycle.",
+                    "on_screen_text": "COMPOUNDING ALPHA",
+                    "badge": "PROVEN WEALTH",
+                    "visual_description": "Sleek executive trading terminal showing steady upward compounding curve",
+                    "estimated_seconds": 4.2,
+                },
+                {
+                    "scene_num": 6,
+                    "spoken_line": f"Save this reel for your investment strategy, and follow for disciplined financial insights on {topic}.",
+                    "on_screen_text": "SAVE & INVEST",
+                    "badge": "PORTFOLIO ACTION",
+                    "visual_description": "Luxury corner executive office overlooking illuminated metropolitan skyline at dusk",
+                    "estimated_seconds": 3.8,
+                },
+            ]
+            caption = f"The fundamentals of {topic} that 95% of retail investors overlook. Discipline always beats hype. Save this guide for your portfolio 📈"
+            hashtags = ["#Investing", "#WealthCreation", "#FinancialFreedom", "#StockMarket", "#PortfolioStrategy"]
+        elif "fit" in niche_id:
+            scenes = [
+                {
+                    "scene_num": 1,
+                    "spoken_line": hook_text,
+                    "on_screen_text": hook_on_screen.upper(),
+                    "badge": "TRAINING PROTOCOL",
+                    "visual_description": "Athletic figure gripping a chalked knurled steel barbell in atmospheric gym",
+                    "estimated_seconds": 3.8,
+                },
+                {
+                    "scene_num": 2,
+                    "spoken_line": f"Your progress in {topic} has stalled because you are accumulating junk volume instead of mechanical tension.",
+                    "on_screen_text": "JUNK VOLUME TRAP",
+                    "badge": "FATIGUE ERROR",
+                    "visual_description": "Heavy cast iron dumbbells on textured gym flooring with white chalk dust",
+                    "estimated_seconds": 4.2,
+                },
+                {
+                    "scene_num": 3,
+                    "spoken_line": "Training to sloppy failure destroys central nervous system recovery without stimulating additional fibers.",
+                    "on_screen_text": "CNS BURNOUT",
+                    "badge": "RECOVERY DEFICIT",
+                    "visual_description": "Close-up of chalked iron weight plates on an Olympic barbell in dramatic rim lighting",
+                    "estimated_seconds": 4.5,
+                },
+                {
+                    "scene_num": 4,
+                    "spoken_line": "Keep two to three reps in reserve and focus strictly on progressive overload across compound lifts.",
+                    "on_screen_text": "PROGRESSIVE OVERLOAD",
+                    "badge": "KEY STRATEGY",
+                    "visual_description": "Hyper-focused athlete strapping wrist wraps preparing for a heavy barbell lift",
+                    "estimated_seconds": 4.5,
+                },
+                {
+                    "scene_num": 5,
+                    "spoken_line": "Maximizing stimulus-to-fatigue ratio guarantees strength PRs and clean hypertrophy week after week.",
+                    "on_screen_text": "PEAK HYPERTROPHY",
+                    "badge": "MEASURED GAIN",
+                    "visual_description": "Athlete resting between sets in atmospheric gym with sweat and chalk dust floating",
+                    "estimated_seconds": 4.2,
+                },
+                {
+                    "scene_num": 6,
+                    "spoken_line": f"Save this reel for your next gym session, and follow for science-based strength programming.",
+                    "on_screen_text": "SAVE & TRAIN",
+                    "badge": "ACTION STEP",
+                    "visual_description": "Clean modern strength facility with rows of iron dumbbells under golden spotlight",
+                    "estimated_seconds": 3.8,
+                },
+            ]
+            caption = f"Stop wasting hours on junk volume. Master the mechanics of {topic} for real strength gains 💪 Save this workout breakdown!"
+            hashtags = ["#Bodybuilding", "#StrengthTraining", "#FitnessMotivation", "#Hypertrophy", "#GymLife"]
+        else:
+            # General clean non-astrology fallback
+            scenes = [
+                {
+                    "scene_num": 1,
+                    "spoken_line": hook_text,
+                    "on_screen_text": hook_on_screen.upper(),
+                    "badge": "CORE INSIGHT",
+                    "visual_description": f"Clean contemporary scene highlighting primary elements of {topic} with elegant lighting",
+                    "estimated_seconds": 3.8,
+                },
+                {
+                    "scene_num": 2,
+                    "spoken_line": f"The most common challenge with {topic} is failing to establish consistent foundational fundamentals.",
+                    "on_screen_text": "CORE BOTTLENECK",
+                    "badge": "CHALLENGE",
+                    "visual_description": "Focused professional analyzing strategic framework documents on clean minimalist desk",
+                    "estimated_seconds": 4.2,
+                },
+                {
+                    "scene_num": 3,
+                    "spoken_line": "When core processes lack structural discipline, small inefficiencies compound into massive setbacks.",
+                    "on_screen_text": "COMPOUNDING INEFFICIENCY",
+                    "badge": "ROOT CAUSE",
+                    "visual_description": "Minimalist architectural space with balanced geometric elements and soft daylight",
+                    "estimated_seconds": 4.5,
+                },
+                {
+                    "scene_num": 4,
+                    "spoken_line": "By executing a structured, repeatable framework, you eliminate guesswork and establish total clarity.",
+                    "on_screen_text": "PROVEN FRAMEWORK",
+                    "badge": "KEY SOLUTION",
+                    "visual_description": "Clean analytical workflow diagram with sharp modern typography and warm directional light",
+                    "estimated_seconds": 4.5,
+                },
+                {
+                    "scene_num": 5,
+                    "spoken_line": "This strategic shift unlocks compounding results and long-term sustainable mastery.",
+                    "on_screen_text": "MEASURED SUCCESS",
+                    "badge": "PROVEN IMPACT",
+                    "visual_description": "Executive standing at panoramic window overlooking modern cityscape in morning golden hour",
+                    "estimated_seconds": 4.2,
+                },
+                {
+                    "scene_num": 6,
+                    "spoken_line": f"Save this reel for your daily reference, and follow for more expert insights on {topic}.",
+                    "on_screen_text": "SAVE & FOLLOW",
+                    "badge": "TAKE ACTION",
+                    "visual_description": "Minimalist marble desk with leather notebook, fountain pen, and warm natural morning light",
+                    "estimated_seconds": 3.8,
+                },
+            ]
+            caption = f"The definitive guide to {topic}. Save this reel to implement these proven principles today 💡 Follow for daily insights!"
+            hashtags = ["#Mastery", "#Productivity", "#Strategy", "#Growth", "#Excellence"]
+
+        return {
+            "title": f"Mastering {topic}",
+            "topic": topic,
+            "niche": niche_id,
+            "language": language,
+            "visual_theme": "modern_dynamic",
+            "scenes": scenes,
+            "caption": caption,
+            "hashtags": hashtags,
+            "call_to_action": getattr(profile, "cta_presets", ["Save and follow"])[0],
+        }
+
+    # ASTROLOGY FALLBACK PATH
     # Detect primary subject entity from topic
     if any(k in t_lower for k in ["rudraksha", "रुद्राक्ष", "mukhi"]):
         entity_name = "पंचमुखी रुद्राक्ष"
@@ -1209,7 +1523,6 @@ def _generate_fallback_reel_data(
             "estimated_seconds": 4.2,
         },
     ]
-
 
     return {
         "title": f"{entity_name} & Kundli Energy Blueprint",
@@ -1449,7 +1762,8 @@ NICHE STRATEGY ({profile.name.upper()}):
 - DO NOT use astrological, esoteric, or temple terminology. Keep all concepts grounded in {profile.name}.
 """
 
-    retention_structure_section = f"""
+    if is_astrology:
+        retention_structure_section = f"""
 VIRAL RETENTION STRUCTURE (7 SCENES PERFECTLY SYNCED 1-TO-5):
 TOPIC: {topic}
 STRICT NEGATIVE CONSTRAINT - ZERO REMEDIES & ZERO MANTRAS.
@@ -1486,7 +1800,41 @@ STRICT MANDATE - ANCHOR EVERY SCENE TO CONCRETE ASTROLOGICAL / GEMSTONE ENTITIES
    - Spoken: "यह रील तुरंत सेव करें। अपनी कुंडली में ग्रहों की स्थिति नीचे कमेंट करें और पर्सनल परामर्श के लिए हमें तुरंत डीएम करें।"
    - On-Screen: "SAVE REEL • DM US"
    - Badge: "CHECK PLACEMENT & DM US"
+"""
+    else:
+        retention_structure_section = f"""
+VIRAL RETENTION STRUCTURE (5-6 HIGH-IMPACT SCENES):
+TOPIC: {topic}
+STRICT NEGATIVE CONSTRAINT:
+- ABSOLUTELY ZERO ASTROLOGY, ZERO PLANETS, ZERO KUNDLI, ZERO MANTRAS, ZERO TEMPLES, ZERO HAVAN, ZERO GEMSTONES.
+- Keep all concepts, points, and examples 100% grounded in {profile.name}.
+- Spoken lines: Clear, authoritative, natural {language} conversational delivery.
+- On-Screen cards: Clean ALL CAPS English keywords (2-4 words, ZERO number prefixes like '1.' or '2.').
 
+1. SCENE 1 (0-3s) - THE HOOK:
+   - Spoken: Winning hook above.
+   - On-Screen: Winning on-screen text in ALL CAPS English.
+   - Badge: "CORE INSIGHT"
+2. SCENE 2 (3-7s) - THE BOTTLENECK / CHALLENGE:
+   - Spoken: Highlight the core obstacle or pitfall in {topic}.
+   - On-Screen: 2-4 word obstacle name.
+   - Badge: "THE CHALLENGE"
+3. SCENE 3 (7-12s) - THE UNDERLYING ROOT CAUSE:
+   - Spoken: Explain why conventional methods fail and break down the core mechanism.
+   - On-Screen: 2-4 word mechanism.
+   - Badge: "ROOT CAUSE"
+4. SCENE 4 (12-18s) - THE STRATEGIC BREAKTHROUGH:
+   - Spoken: Reveal the high-impact framework, protocol, or method.
+   - On-Screen: 2-4 word breakthrough action.
+   - Badge: "KEY STRATEGY"
+5. SCENE 5 (18-24s) - MEASURABLE TRANSFORMATION:
+   - Spoken: Quantify or illustrate the performance upgrade, metric increase, or positive outcome.
+   - On-Screen: 2-4 word impact summary.
+   - Badge: "PROVEN OUTCOME"
+6. SCENE 6 (24-28s) - CALL TO ACTION:
+   - Spoken: Save this reel for future reference and follow for more {profile.name} breakdowns.
+   - On-Screen: "SAVE & FOLLOW"
+   - Badge: "NEXT ACTION"
 """
 
     prompt = f"""
@@ -1545,7 +1893,12 @@ Return ONLY valid JSON in this exact structure:
     if not scenes:
         raise ValueError("Gemini returned no scenes for the Reel.")
 
-    scenes = sanitize_script_dialogue(scenes, topic)
+    scenes = sanitize_script_dialogue(scenes, topic, niche=profile.niche_id)
+
+    # Ensure all scenes carry the resolved niche
+    for sc in scenes:
+        if "niche" not in sc:
+            sc["niche"] = profile.niche_id
 
     # Transform narration into structured scene visual plans with strict context isolation
     from app.video.scene_visual_planner import SceneVisualPlanner
