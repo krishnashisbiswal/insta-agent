@@ -694,14 +694,20 @@ class Engine3D:
         radius: int = 240,
         use_cache: bool = False,
         bg_style: Optional[str] = None,
+        light_dir: Optional[Tuple[float, float, float]] = None,
+        secondary_subjects: Optional[List[str]] = None,
+        niche: str = "",
     ) -> Image.Image:
         """
         Assemble the complete 3D scene frame:
         1. 3D Parallax Space Background (or themed backdrop)
-        2. Back half of 3D inclined Rings (if Saturn)
-        3. 3D Shaded Rotating Object Sphere
-        4. Atmospheric / Specular Limb Glow
-        5. Front half of 3D inclined Rings (if Saturn)
+        2. Dynamic time-dependent lighting computation
+        3. Background secondary 3D subjects (depth-sorted)
+        4. Back half of 3D inclined Rings (if Saturn)
+        5. 3D Shaded Rotating Primary Object
+        6. Atmospheric / Specular Limb Glow
+        7. Front half of 3D inclined Rings (if Saturn)
+        8. Foreground secondary 3D subjects (depth-sorted)
         """
         center_pos = center or (width // 2, int(height * 0.42))
         cx, cy = center_pos
@@ -727,8 +733,58 @@ class Engine3D:
         # 1. Background
         frame = cls.create_space_backdrop(width, height, t=t, style=b_style)
 
+        # 2. Dynamic time-dependent lighting direction
+        if light_dir is None:
+            lx = -0.65 * math.cos(0.55 * t) + 0.25 * math.sin(0.4 * t)
+            ly = -0.45 + 0.15 * math.sin(0.75 * t)
+            lz = 0.75 + 0.18 * math.cos(0.55 * t)
+            calc_light = (lx, ly, lz)
+        else:
+            calc_light = light_dir
+
+        # 3. Compute spatial arrangement of secondary subjects
+        sec_render_list = []
+        if secondary_subjects:
+            valid_secs = [s for s in secondary_subjects if s and s != planet_type][:2]
+            for idx_s, sec_raw in enumerate(valid_secs):
+                norm_sec = cls.normalize_3d_object_type(sec_raw, niche=niche)
+                orbit_speed = 0.9 + idx_s * 0.35
+                phase = t * orbit_speed + idx_s * math.pi + 0.6
+                
+                # Orbit in inclined 3D plane
+                orbit_rx = int(radius * 1.55)
+                orbit_ry = int(radius * 0.48)
+                dx = int(orbit_rx * math.cos(phase))
+                dy = int(orbit_ry * math.sin(phase))
+                z_depth = math.sin(phase)  # < 0 is behind primary, >= 0 is in front
+                
+                # Perspective scaling: further elements appear smaller
+                p_scale = 0.35 * (1.0 + 0.24 * z_depth)
+                s_radius = max(26, int(radius * p_scale))
+                s_cx = max(s_radius + 10, min(width - s_radius - 10, cx + dx))
+                s_cy = max(s_radius + 10, min(height - s_radius - 10, cy + dy))
+                
+                sec_render_list.append({
+                    "type": norm_sec,
+                    "cx": s_cx,
+                    "cy": s_cy,
+                    "radius": s_radius,
+                    "z_depth": z_depth,
+                    "t_offset": t * 1.15 + idx_s * 1.2,
+                })
+
+        # Render background secondary elements (z_depth < 0)
+        for sec_item in [s for s in sec_render_list if s["z_depth"] < 0]:
+            sec_img, _, _, _ = cls.render_3d_sphere(
+                radius=sec_item["radius"],
+                t=sec_item["t_offset"],
+                planet_type=sec_item["type"],
+                light_dir=calc_light,
+            )
+            frame.paste(sec_img, (sec_item["cx"] - sec_item["radius"], sec_item["cy"] - sec_item["radius"]), sec_img)
+
         if planet_type == "saturn":
-            # 2. Back rings (depth behind planet)
+            # 4. Back rings (depth behind planet)
             back_rings = cls.render_saturn_rings(
                 outer_width=width,
                 outer_height=height,
@@ -740,7 +796,7 @@ class Engine3D:
             )
             frame = Image.alpha_composite(frame, back_rings)
 
-        # 3. 3D Shaded Object Sphere
+        # 5. 3D Shaded Primary Object Sphere
         if use_cache:
             cache = cls.preload_3d_rotation_cache(planet_type=planet_type, steps=24, radius=radius)
             frame_idx = int(t * 8.0) % len(cache)
@@ -750,13 +806,14 @@ class Engine3D:
                 radius=radius,
                 t=t,
                 planet_type=planet_type,
+                light_dir=calc_light,
             )
 
         planet_x = cx - radius
         planet_y = cy - radius
         frame.paste(planet_img, (planet_x, planet_y), planet_img)
 
-        # 4. Atmospheric / Specular Limb Glow
+        # 6. Atmospheric / Specular Limb Glow
         glow_colors = {
             "saturn": (180, 140, 255, 90),
             "jupiter": (255, 180, 80, 110),
@@ -794,7 +851,7 @@ class Engine3D:
         frame = Image.alpha_composite(frame, glow_layer)
 
         if planet_type == "saturn":
-            # 5. Front rings (depth in front of planet)
+            # 7. Front rings (depth in front of planet)
             front_rings = cls.render_saturn_rings(
                 outer_width=width,
                 outer_height=height,
@@ -806,9 +863,30 @@ class Engine3D:
             )
             frame = Image.alpha_composite(frame, front_rings)
 
-        return frame
+        # 8. Render foreground secondary elements (z_depth >= 0)
+        for sec_item in [s for s in sec_render_list if s["z_depth"] >= 0]:
+            sec_img, _, _, _ = cls.render_3d_sphere(
+                radius=sec_item["radius"],
+                t=sec_item["t_offset"],
+                planet_type=sec_item["type"],
+                light_dir=calc_light,
+            )
+            frame.paste(sec_img, (sec_item["cx"] - sec_item["radius"], sec_item["cy"] - sec_item["radius"]), sec_img)
+            
+            # Subtle secondary glow
+            s_glow = glow_colors.get(sec_item["type"], (180, 140, 255, 70))
+            sec_glow_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            sec_draw = ImageDraw.Draw(sec_glow_layer)
+            sec_draw.ellipse(
+                [sec_item["cx"] - sec_item["radius"] - 6, sec_item["cy"] - sec_item["radius"] - 6,
+                 sec_item["cx"] + sec_item["radius"] + 6, sec_item["cy"] + sec_item["radius"] + 6],
+                outline=s_glow,
+                width=4,
+            )
+            sec_glow_layer = sec_glow_layer.filter(ImageFilter.GaussianBlur(8))
+            frame = Image.alpha_composite(frame, sec_glow_layer)
 
-        return frame.convert("RGB")
+        return frame
 
     @classmethod
     def render_celestial_zodiac_orbits(
@@ -1498,13 +1576,15 @@ class Engine3D:
         duration: float = 4.0,
         bg_style: Optional[str] = None,
         accent_color: Optional[Tuple[int, int, int]] = None,
+        secondary_subjects: Optional[List[str]] = None,
     ) -> Image.Image:
         """
         Render a fully composited 3D frame ready for continuous video assembly:
-        - Time-dependent 3D rotation and continuous camera movement (orbit, dolly-in, pan, drift)
+        - Time-dependent 3D rotation and continuous camera movement (orbit, dolly-in, pan, drift, close-up, wide-angle, reveal)
         - 3D rotating planet, gemstone, sacred yantra, or thematic object
         - Volumetric god rays & dynamic particle systems
         - 3D inclined planetary orbits with moving nodes
+        - Multi-subject spatial depth rendering and consistent lighting
         - Safe-zone viral card & category badge
         """
         base_cx = width // 2
@@ -1543,34 +1623,65 @@ class Engine3D:
             particle_style = particle_effects
             backdrop_style = bg_style
 
-        # Camera Path Interpolation
+        # Comprehensive Camera Path Motion Suite (smooth, time-dependent, continuous)
         if cam_motion == "orbit_clockwise":
             cx = base_cx + int(32.0 * math.sin(t * 1.1))
             cy = base_cy + int(12.0 * math.cos(t * 1.1))
             radius = base_radius
-        elif cam_motion == "dolly_in":
-            scale = 1.0 + 0.18 * (frac ** 0.95)
+        elif cam_motion == "orbit_counter_clockwise":
+            cx = base_cx - int(32.0 * math.sin(t * 1.1))
+            cy = base_cy + int(12.0 * math.cos(t * 1.1))
+            radius = base_radius
+        elif cam_motion in ("dolly_in", "push_in", "zoom_in"):
+            scale = 1.0 + 0.22 * (frac ** 0.95)
             radius = int(base_radius * scale)
             cx = base_cx
-            cy = base_cy - int(10.0 * frac)
-        elif cam_motion == "dolly_out":
-            scale = 1.18 - 0.18 * (frac ** 0.95)
+            cy = base_cy - int(14.0 * frac)
+        elif cam_motion in ("dolly_out", "pull_out", "zoom_out"):
+            scale = 1.22 - 0.22 * (frac ** 0.95)
             radius = int(base_radius * scale)
             cx = base_cx
-            cy = base_cy + int(10.0 * frac)
-        elif cam_motion == "tracking_pan":
-            pan_x = int(70.0 * (frac - 0.5))
+            cy = base_cy + int(14.0 * frac)
+        elif cam_motion in ("tracking_pan", "pan_left", "pan_right"):
+            pan_direction = -1.0 if "right" in cam_motion else 1.0
+            pan_x = int(80.0 * (frac - 0.5) * pan_direction)
             cx = base_cx - pan_x
-            cy = base_cy
+            cy = base_cy + int(8.0 * math.sin(t * 1.2))
             radius = base_radius
         elif cam_motion == "floating_drift":
-            cx = base_cx + int(20.0 * math.sin(t * 1.4))
-            cy = base_cy + int(16.0 * math.cos(t * 0.85))
+            cx = base_cx + int(24.0 * math.sin(t * 1.3))
+            cy = base_cy + int(18.0 * math.cos(t * 0.85))
             radius = base_radius
+        elif cam_motion in ("close_up", "macro_focus"):
+            # Close-up: tight dramatic framing with subtle drifting breath
+            scale = 1.38 + 0.08 * math.sin(t * 0.85)
+            radius = int(base_radius * scale)
+            cx = base_cx + int(12.0 * math.sin(t * 0.7))
+            cy = base_cy - int(25.0 + 10.0 * math.cos(t * 0.6))
+        elif cam_motion in ("wide_angle", "establishing_wide"):
+            # Wide angle: pulled back framing showing broader environment and secondary elements
+            scale = 0.76 + 0.05 * math.cos(t * 0.8)
+            radius = int(base_radius * scale)
+            cx = base_cx + int(15.0 * math.cos(t * 0.9))
+            cy = base_cy + int(15.0 + 8.0 * math.sin(t * 0.7))
+        elif cam_motion in ("reveal_shot", "dramatic_reveal"):
+            # Reveal shot: smooth ease-out upward sweep into centered hero composition
+            ease = 1.0 - math.pow(1.0 - frac, 2.5)
+            scale = 0.82 + 0.24 * ease
+            radius = int(base_radius * scale)
+            cx = base_cx + int(14.0 * (1.0 - ease) * math.sin(t * 2.2))
+            cy = base_cy + int(130.0 * (1.0 - ease))
         else:
-            cx = base_cx
-            cy = base_cy
+            # Default cinematic subtle living motion
+            cx = base_cx + int(14.0 * math.sin(t * 0.9))
+            cy = base_cy + int(10.0 * math.cos(t * 0.7))
             radius = base_radius
+
+        # Safe margins clamp to strictly avoid stretching, distortion or boundary clipping
+        margin_x = int(radius * 0.7)
+        margin_y = int(radius * 0.7)
+        cx = max(margin_x, min(width - margin_x, cx))
+        cy = max(margin_y, min(height - margin_y, cy))
 
         # Determine background style
         if not backdrop_style:
@@ -1636,6 +1747,8 @@ class Engine3D:
                 radius=radius,
                 use_cache=False,
                 bg_style=backdrop_style,
+                secondary_subjects=secondary_subjects,
+                niche=niche,
             )
             frame = obj_frame
 

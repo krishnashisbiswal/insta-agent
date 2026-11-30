@@ -29,7 +29,7 @@ from moviepy import (
     VideoClip,
     concatenate_videoclips,
 )
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 # Project root
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -684,6 +684,7 @@ def create_procedural_3d_scene_clip(
     bg_style = visual_spec.get("bg_style")
     accent_raw = visual_spec.get("accent_color")
     accent_color = tuple(accent_raw) if isinstance(accent_raw, (list, tuple)) else None
+    secondary_subjects = visual_spec.get("secondary_subjects")
 
     # Continuous frame generator
     def make_frame(t):
@@ -705,7 +706,16 @@ def create_procedural_3d_scene_clip(
             duration=duration,
             bg_style=bg_style,
             accent_color=accent_color,
+            secondary_subjects=secondary_subjects,
         )
+
+        # Smooth optical scene transition: subtle smooth ease-in at cut boundary
+        if scene_number > 1 and t < 0.25:
+            t_blend = min(1.0, max(0.0, t / 0.25))
+            blend_factor = t_blend * t_blend * (3.0 - 2.0 * t_blend)
+            if blend_factor < 0.99:
+                enhancer = ImageEnhance.Brightness(frame_img)
+                frame_img = enhancer.enhance(0.45 + 0.55 * blend_factor)
 
         # High-performance in-place alpha paste for kinetic subtitles
         beat_idx = min(int(t / split_time), len(combined_beat_overlays) - 1)
