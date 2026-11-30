@@ -389,10 +389,20 @@ class AssetLifecycleManager:
 
         # STEP 2 & 3: CONFIRM EVERY USED IMAGE HAS A PERMANENT FINGERPRINT RECORD
         scene_images = [Path(p) for p in job.get("scene_images", [])]
+        script_data = job.get("script_data") or {}
+        scenes_meta = script_data.get("scenes") or []
+        niche = str(job.get("metadata", {}).get("niche") or script_data.get("niche") or "")
         committed_fingerprints = 0
 
         for idx, img_p in enumerate(scene_images):
             if img_p.exists():
+                sc_meta = scenes_meta[idx] if idx < len(scenes_meta) and isinstance(scenes_meta[idx], dict) else {}
+                sc_subject = sc_meta.get("primary_subject") or sc_meta.get("main_subject") or ""
+                sc_obj_type = sc_meta.get("object_3d_type") or sc_meta.get("object_type") or ""
+                sc_shot = sc_meta.get("camera_shot") or ""
+                sc_motion = sc_meta.get("camera_motion") or ""
+                sc_lighting = sc_meta.get("lighting") or ""
+
                 PermanentVisualMemory.record_used_visual(
                     image_input=img_p,
                     source_identity=img_p.name,
@@ -401,6 +411,16 @@ class AssetLifecycleManager:
                     reel_id=reel_id,
                     topic=topic,
                     scene_idx=idx,
+                    niche=niche,
+                    subject=sc_subject,
+                    object_type=sc_obj_type,
+                    composition_metadata={
+                        "camera_shot": sc_shot,
+                        "camera_motion": sc_motion,
+                        "lighting": sc_lighting,
+                        "object_type": sc_obj_type,
+                    },
+                    publication_status="PUBLISHED",
                 )
                 committed_fingerprints += 1
 
