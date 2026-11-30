@@ -22,9 +22,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.video.engine_3d import Engine3D
 from app.video.niche_visual_adapters import NicheVisualAdapterRegistry, BaseVisualAdapter
-from app.video.scene_visual_planner import SceneVisualPlanner
+from app.video.scene_visual_planner import SceneVisualPlanner, SceneVisualPlan
 from app.video.dynamic_visual_engine import DynamicVisualEngine
+from app.video.cinematic_composer import create_procedural_3d_scene_clip
 from app.video.providers.ai_video_provider import RunwayVideoProvider, LumaVideoProvider, BalancedVideoRouter
+from unittest.mock import patch, MagicMock
 
 
 def test_niche_visual_adapter_registry():
@@ -215,3 +217,192 @@ def test_ai_video_provider_honest_status():
     )
     assert decision["method"] in ("PROCEDURAL_3D", "BLENDER_3D")
     assert decision["provider"] in ("engine_3d", "blender")
+
+
+def test_scene_visual_plan_preserves_object_3d_type():
+    """
+    CRITICAL FIX VERIFICATION:
+    Verifies adapter -> scene planner -> serialized plan -> deserialized plan
+    preserves object_3d_type across transformations.
+    """
+    scenarios = [
+        ("technology_ai", "Deep neural networks and transformer architecture", "cyber_core"),
+        ("fitness_bodybuilding", "Progressive overload dumbbell curl sets", "dumbbell_3d"),
+        ("finance_investing", "Decentralized crypto protocol and tokens", "crypto_coin"),
+        ("health_science", "Double helix genetic sequencing in laboratory", "dna_helix"),
+        ("astrology_spirituality", "Saturn transit and Shani Sade Sati karmic cycle", "saturn"),
+    ]
+    for niche_id, spoken, expected_obj in scenarios:
+        scene = {
+            "spoken_line": spoken,
+            "on_screen_text": "KEY CONCEPT",
+            "niche": niche_id,
+        }
+        plan = SceneVisualPlanner.plan_scene_visual(
+            scene_dict=scene,
+            scene_idx=0,
+            total_scenes=3,
+            topic=spoken,
+        )
+        # 1. Plan dataclass preserves object_3d_type
+        assert plan.object_3d_type == expected_obj, f"Plan failed for {niche_id}: got {plan.object_3d_type}, expected {expected_obj}"
+
+        # 2. to_dict() preserves object_3d_type
+        d = plan.to_dict()
+        assert "object_3d_type" in d, f"to_dict() missing object_3d_type for {niche_id}"
+        assert d["object_3d_type"] == expected_obj, f"to_dict() has wrong object_3d_type: {d['object_3d_type']}"
+
+        # 3. from_dict() preserves object_3d_type
+        restored = SceneVisualPlan.from_dict(d)
+        assert restored.object_3d_type == expected_obj
+        assert restored.niche == niche_id
+
+
+def test_strict_3d_object_normalization_and_niche_fallbacks():
+    """
+    Verifies that:
+    1. Natural-language sentences (e.g. primary_subject) are strictly rejected.
+    2. Missing, malformed, or garbage strings map to intentional niche-specific fallbacks.
+    3. Renderer never uses natural-language text as a 3D object type.
+    """
+    # 1. Natural-language sentence rejection
+    natural_language_prompt = (
+        "A glowing, highly intricate multidimensional neural network woven from threads of pure golden light."
+    )
+    # When passed with tech niche, must normalize to tech default 'cyber_core'
+    assert Engine3D.normalize_3d_object_type(natural_language_prompt, niche="technology_ai") == "cyber_core"
+
+    # When passed with fitness niche, must normalize to fitness default 'dumbbell_3d'
+    assert Engine3D.normalize_3d_object_type(natural_language_prompt, niche="fitness_bodybuilding") == "dumbbell_3d"
+
+    # When passed with finance niche, must normalize to finance default 'crypto_coin'
+    assert Engine3D.normalize_3d_object_type(natural_language_prompt, niche="finance_investing") == "crypto_coin"
+
+    # When passed with health niche, must normalize to health default 'dna_helix'
+    assert Engine3D.normalize_3d_object_type(natural_language_prompt, niche="health_science") == "dna_helix"
+
+    # 2. None, empty, and generic placeholders
+    assert Engine3D.normalize_3d_object_type(None, niche="technology_ai") == "cyber_core"
+    assert Engine3D.normalize_3d_object_type("", niche="fitness_bodybuilding") == "dumbbell_3d"
+    assert Engine3D.normalize_3d_object_type("unknown", niche="education_history") == "vintage_globe_3d"
+    assert Engine3D.normalize_3d_object_type("auto", niche="gaming_entertainment") == "game_controller_3d"
+
+    # 3. Valid canonical identifiers are preserved
+    assert Engine3D.normalize_3d_object_type("saturn", niche="astrology_spirituality") == "saturn"
+    assert Engine3D.normalize_3d_object_type("kundli_chart_3d", niche="astrology_spirituality") == "kundli_chart_3d"
+    assert Engine3D.normalize_3d_object_type("cyber_core", niche="technology_ai") == "cyber_core"
+    assert Engine3D.normalize_3d_object_type("dumbbell_3d", niche="fitness_bodybuilding") == "dumbbell_3d"
+    assert Engine3D.normalize_3d_object_type("bull_market_3d", niche="finance_investing") == "bull_market_3d"
+
+    # 4. Known aliases are properly resolved
+    assert Engine3D.normalize_3d_object_type("kundli", niche="astrology_spirituality") == "kundli_chart_3d"
+    assert Engine3D.normalize_3d_object_type("shani", niche="astrology_spirituality") == "saturn"
+    assert Engine3D.normalize_3d_object_type("dumbbell", niche="fitness_bodybuilding") == "dumbbell_3d"
+    assert Engine3D.normalize_3d_object_type("crypto", niche="finance_investing") == "crypto_coin"
+    assert Engine3D.normalize_3d_object_type("dna", niche="health_science") == "dna_helix"
+
+
+def test_clip_renderer_receives_exact_normalized_object_identifier():
+    """
+    CRITICAL END-TO-END PIPELINE TEST:
+    Asserts that create_procedural_3d_scene_clip invokes Engine3D.render_full_3d_scene_frame
+    with the exact normalized 3D object identifier, and NEVER natural-language primary_subject.
+    """
+    test_cases = [
+        ("technology_ai", "cyber_core"),
+        ("fitness_bodybuilding", "dumbbell_3d"),
+        ("finance_investing", "crypto_coin"),
+        ("health_science", "dna_helix"),
+        ("education_history", "vintage_globe_3d"),
+        ("business_entrepreneurship", "growth_arrow_3d"),
+        ("gaming_entertainment", "poly_crystal_3d"),
+        ("psychology_mindset", "prism_orb"),
+        ("custom_neutral", "abstract_geometry_3d"),
+    ]
+
+    for niche_id, expected_normalized_obj in test_cases:
+        scene = {
+            "spoken_line": f"Exploring key breakthroughs in {niche_id}.",
+            "on_screen_text": "INNOVATION",
+            "niche": niche_id,
+        }
+        plan = SceneVisualPlanner.plan_scene_visual(
+            scene_dict=scene,
+            scene_idx=0,
+            total_scenes=3,
+            topic=niche_id,
+        )
+        plan_dict = plan.to_dict()
+
+        # Deliberately pollute primary_subject with a long natural language prompt
+        # to guarantee the renderer never falls back to primary_subject!
+        plan_dict["primary_subject"] = (
+            "A breathtaking ultra-photorealistic cinematic composition of glowing golden energy."
+        )
+
+        with patch("app.video.engine_3d.Engine3D.render_full_3d_scene_frame") as mock_render:
+            from PIL import Image
+            mock_render.return_value = Image.new("RGB", (720, 1280), (10, 10, 20))
+
+            clip = create_procedural_3d_scene_clip(
+                duration=2.0,
+                spoken_line=scene["spoken_line"],
+                on_screen_fallback="TEST",
+                scene_number=1,
+                total_scenes=3,
+                visual_spec=plan_dict,
+                topic=niche_id,
+                niche=niche_id,
+            )
+
+            # Trigger frame generation at t=0.5s
+            frame = clip.get_frame(0.5)
+            assert frame is not None
+
+            # Verify that render_full_3d_scene_frame was called
+            assert mock_render.called, "Engine3D.render_full_3d_scene_frame was never called!"
+
+            # Verify planet_type passed to renderer:
+            # Must be the exact normalized 3D object identifier, NOT primary_subject!
+            call_kwargs = mock_render.call_args.kwargs
+            actual_planet_type = call_kwargs.get("planet_type")
+            assert actual_planet_type == expected_normalized_obj, (
+                f"Renderer received '{actual_planet_type}' instead of expected normalized identifier '{expected_normalized_obj}' for niche '{niche_id}'!"
+            )
+            assert "breathtaking" not in actual_planet_type
+            assert len(actual_planet_type.split()) <= 1, f"Received natural language as planet_type: '{actual_planet_type}'"
+
+
+def test_strict_separation_of_plan_fields():
+    """
+    Verifies that primary_subject, scene_description, niche, and object_3d_type
+    are kept strictly as separate fields.
+    """
+    scene = {
+        "spoken_line": "Mitochondrial optimization and cellular health longevity protocols.",
+        "on_screen_text": "CELLULAR RENEWAL",
+        "niche": "health_science",
+    }
+    plan = SceneVisualPlanner.plan_scene_visual(
+        scene_dict=scene,
+        scene_idx=0,
+        total_scenes=3,
+        topic="Longevity Biohacking",
+    )
+    d = plan.to_dict()
+
+    # Assert all four fields exist separately
+    assert "primary_subject" in d
+    assert "scene_description" in d
+    assert "niche" in d
+    assert "object_3d_type" in d
+
+    # Assert object_3d_type is a concise normalized identifier
+    assert d["object_3d_type"] == "dna_helix"
+    assert d["niche"] == "health_science"
+
+    # Assert primary_subject and scene_description contain descriptive content, separate from object_3d_type
+    assert isinstance(d["primary_subject"], str)
+    assert len(d["primary_subject"]) > 0
+    assert d["primary_subject"] != d["object_3d_type"]
+    assert d["scene_description"] != d["object_3d_type"]

@@ -1,13 +1,16 @@
+import logging
 import math
 import random
 import re
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+logger = logging.getLogger("Engine3D")
 
 # Add project root
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +43,139 @@ class Engine3D:
     and celestial depth without needing external 3D software or Blender.
     Supports all 9 Vedic Grahas + Earth, plus 3D objects for Crypto, Tech, Health & Mindset!
     """
+
+    # Authoritative canonical set of 3D object identifiers
+    ALL_VALID_3D_OBJECTS: Set[str] = {
+        # Planetary / Celestial bodies
+        "saturn", "jupiter", "mars", "sun", "moon", "venus", "mercury", "rahu", "ketu", "earth",
+        # Astrology procedural objects
+        "kundli_chart_3d", "sacred_yantra_3d", "zodiac_wheel_3d", "karmic_vortex_3d",
+        # Gemstones
+        "gemstone_3d", "emerald", "blue_sapphire", "yellow_sapphire", "ruby", "diamond",
+        # Technology / AI
+        "cyber_core", "neural_network_3d", "quantum_cube_3d", "data_stream_3d",
+        # Finance / Investing
+        "crypto_coin", "gold_bar_3d", "candlestick_chart_3d", "bull_market_3d", "growth_arrow_3d",
+        # Health / Science
+        "dna_helix", "molecule_3d", "brain_synapse_3d", "cellular_sphere_3d",
+        # Fitness / Bodybuilding
+        "dumbbell_3d", "kettlebell_3d", "protein_shaker_3d", "anatomical_muscle_3d",
+        # Psychology / Mindset
+        "prism_orb", "stoic_bust_3d", "chess_king_3d", "labyrinth_3d",
+        # Education / History
+        "vintage_globe_3d", "roman_pillar_3d", "ancient_scroll_3d",
+        # Business / Entrepreneurship
+        "startup_rocket_3d", "skyscraper_tower_3d",
+        # Gaming / Entertainment
+        "game_controller_3d", "poly_crystal_3d", "arcade_token_3d",
+        # Neutral / Abstract
+        "abstract_geometry_3d",
+    }
+
+    # Common aliases mapping to canonical identifiers
+    OBJECT_TYPE_ALIASES: Dict[str, str] = {
+        "planet_saturn": "saturn",
+        "shani": "saturn",
+        "planet_jupiter": "jupiter",
+        "guru": "jupiter",
+        "planet_mars": "mars",
+        "mangal": "mars",
+        "planet_sun": "sun",
+        "surya": "sun",
+        "planet_moon": "moon",
+        "chandra": "moon",
+        "planet_venus": "venus",
+        "shukra": "venus",
+        "planet_mercury": "mercury",
+        "budh": "mercury",
+        "kundli": "kundli_chart_3d",
+        "kundali": "kundli_chart_3d",
+        "birth_chart": "kundli_chart_3d",
+        "yantra": "sacred_yantra_3d",
+        "zodiac": "zodiac_wheel_3d",
+        "vortex": "karmic_vortex_3d",
+        "gemstone": "gemstone_3d",
+        "ratna": "gemstone_3d",
+        "crystal": "prism_orb",
+        "dumbbell": "dumbbell_3d",
+        "kettlebell": "kettlebell_3d",
+        "globe": "vintage_globe_3d",
+        "roman_pillar": "roman_pillar_3d",
+        "ancient_scroll": "ancient_scroll_3d",
+        "crypto": "crypto_coin",
+        "bitcoin": "crypto_coin",
+        "gold_bar": "gold_bar_3d",
+        "growth_arrow": "growth_arrow_3d",
+        "dna": "dna_helix",
+        "cyber": "cyber_core",
+        "quantum_cube": "quantum_cube_3d",
+        "neural_network": "neural_network_3d",
+        "game_controller": "game_controller_3d",
+    }
+
+    @classmethod
+    def normalize_3d_object_type(cls, obj_type: Any, niche: str = "") -> str:
+        """
+        Strict object-type normalization and validation layer.
+        Guarantees:
+        1. Natural-language text descriptions (e.g. primary_subject prompts) are strictly rejected.
+        2. Valid canonical identifiers are preserved.
+        3. Known aliases are mapped to canonical identifiers.
+        4. If obj_type is missing, unrecognized, malformed, or natural language,
+           an intentional niche-specific procedural fallback is returned (never generic beige sphere).
+        """
+        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+        adapter = NicheVisualAdapterRegistry.get_adapter(niche)
+        niche_fallback = adapter.supported_3d_objects[0] if adapter.supported_3d_objects else "abstract_geometry_3d"
+
+        if not obj_type or not isinstance(obj_type, str):
+            return niche_fallback
+
+        val = obj_type.strip()
+        if not val or val.lower() in ("unknown", "generic", "auto", "none"):
+            return niche_fallback
+
+        # Strictly reject natural-language text descriptions:
+        # e.g., sentences with spaces, punctuation, or descriptive English prose.
+        words = val.split()
+        if len(words) > 2 or any(c in val for c in [",", ".", ";", ":", "!", "?", '"', "'", "(", ")"]):
+            logger.warning(
+                f"[Engine3D] Rejected natural-language description as 3D object type: '{val[:60]}...'. "
+                f"Falling back to intentional niche default: '{niche_fallback}'."
+            )
+            return niche_fallback
+
+        # Check for common prose stop words in short strings (e.g. "a planet", "the chart")
+        stop_words = {"a", "an", "the", "in", "on", "at", "to", "for", "with", "from", "by", "of"}
+        if any(w.lower() in stop_words for w in words):
+            logger.warning(
+                f"[Engine3D] Rejected phrase with stop words as 3D object type: '{val}'. "
+                f"Falling back to intentional niche default: '{niche_fallback}'."
+            )
+            return niche_fallback
+
+        # Clean token
+        token = val.lower().replace("-", "_").replace(" ", "_")
+
+        # Direct canonical match
+        if token in cls.ALL_VALID_3D_OBJECTS:
+            return token
+
+        # Alias match
+        if token in cls.OBJECT_TYPE_ALIASES:
+            return cls.OBJECT_TYPE_ALIASES[token]
+
+        # Check if any canonical name is a substring of token or vice-versa
+        for valid_obj in cls.ALL_VALID_3D_OBJECTS:
+            if token == valid_obj.replace("_3d", ""):
+                return valid_obj
+
+        # If unsupported / unknown, use intentional niche-specific fallback
+        logger.warning(
+            f"[Engine3D] Unrecognized 3D object type '{val}'. "
+            f"Using intentional niche fallback '{niche_fallback}' for niche '{adapter.niche_id}'."
+        )
+        return niche_fallback
 
     @classmethod
     def detect_3d_object_type(cls, topic: str = "", niche: str = "") -> str:
@@ -391,7 +527,7 @@ class Engine3D:
             base_g = 195.0 * (0.85 + 0.15 * rim) + 50.0 * specular_flash
             base_b = 45.0 + 30.0 * rim + 30.0 * specular_flash
 
-        elif planet_type == "cyber_core":
+        elif planet_type in ("cyber_core", "data_stream_3d"):
             # 3D Glowing Neon Cybernetic Core with digital wireframe grid
             lat_grid = np.abs(np.sin(theta * 14.0)) < 0.16
             lon_grid = np.abs(np.sin(phi * 14.0)) < 0.16
@@ -400,14 +536,14 @@ class Engine3D:
             base_g = 30.0 * (1.0 - grid) + 240.0 * grid
             base_b = 60.0 * (1.0 - grid) + 255.0 * grid
 
-        elif planet_type == "dna_helix":
+        elif planet_type in ("dna_helix", "molecule_3d", "brain_synapse_3d", "cellular_sphere_3d"):
             # 3D Double Helix Bio-luminescent Energy Orb
             dna_wave = np.sin(phi * 6.0 + theta * 10.0) * 0.5 + 0.5
             base_r = 20.0 + 30.0 * dna_wave
             base_g = 180.0 + 60.0 * dna_wave
             base_b = 210.0 + 40.0 * (1.0 - dna_wave)
 
-        elif planet_type == "prism_orb":
+        elif planet_type in ("prism_orb", "stoic_bust_3d", "chess_king_3d", "labyrinth_3d"):
             # 3D Crystalline Gemstone refracting violet-rose hues
             facet = np.sin(phi * 5.0) * np.cos(theta * 5.0)
             base_r = 190.0 + 60.0 * facet
@@ -435,7 +571,7 @@ class Engine3D:
             base_g = (180.0 * (1.0 - continents) + 105.0 * continents) * (1.0 - grid * 0.3) + 170.0 * grid
             base_b = (130.0 * (1.0 - continents) + 65.0 * continents) * (1.0 - grid * 0.3) + 70.0 * grid
 
-        elif planet_type in ("growth_arrow_3d", "gold_bar_3d", "candlestick_chart_3d", "bull_market_3d", "startup_rocket_3d"):
+        elif planet_type in ("growth_arrow_3d", "gold_bar_3d", "candlestick_chart_3d", "bull_market_3d", "startup_rocket_3d", "skyscraper_tower_3d"):
             # Glowing emerald-green / gold financial trajectory core with pulse waves
             trend = np.sin(phi * 4.0 + theta * 5.0 + t * 2.5) * 0.5 + 0.5
             rings = np.sin(np.sqrt(x**2 + y**2) / radius * 16.0 - t * 4.0) * 0.5 + 0.5
@@ -461,7 +597,13 @@ class Engine3D:
             base_b = 205.0 + 45.0 * (1.0 - ripple)
 
         else:
-            base_r, base_g, base_b = 220.0, 200.0, 160.0
+            # Fallback procedural shader: Dynamic iridescent platinum-indigo kinetic core
+            # NEVER renders a dead flat beige sphere!
+            ripple = np.sin(np.sqrt(x**2 + y**2) / radius * 14.0 - t * 3.5) * 0.5 + 0.5
+            swirl = np.sin(phi * 7.0 + theta * 7.0 + t * 1.5) * 0.5 + 0.5
+            base_r = 160.0 + 75.0 * ripple
+            base_g = 140.0 + 80.0 * swirl
+            base_b = 230.0 + 25.0 * (1.0 - ripple)
 
         # Apply lighting intensity
         img_r = np.clip(base_r * light_intensity, 0, 255).astype(np.uint8)
@@ -1370,7 +1512,7 @@ class Engine3D:
         base_radius = 240
         frac = min(1.0, max(0.0, t / max(duration, 0.1)))
 
-        # Resolve Theme & Object
+        # Resolve Theme & Object with strict normalization
         theme_info = {}
         if not planet_type or planet_type in ("auto", "unknown"):
             theme_info = cls.detect_scene_theme_3d(
@@ -1380,7 +1522,8 @@ class Engine3D:
                 topic=topic,
                 niche=niche,
             )
-            resolved_type = theme_info.get("planet_type") or theme_info.get("type") or "abstract_geometry_3d"
+            raw_t = theme_info.get("planet_type") or theme_info.get("type") or "abstract_geometry_3d"
+            resolved_type = cls.normalize_3d_object_type(raw_t, niche=niche)
             gem_type = theme_info.get("gem_type", "emerald")
             house_num = theme_info.get("highlight_house", 8)
             accent = accent_color or theme_info.get("accent", (255, 215, 0))
@@ -1390,7 +1533,7 @@ class Engine3D:
             particle_style = particle_effects if particle_effects != "stardust_nebula" else theme_info.get("particle_effects", particle_effects)
             backdrop_style = bg_style or theme_info.get("bg_style")
         else:
-            resolved_type = planet_type
+            resolved_type = cls.normalize_3d_object_type(planet_type, niche=niche)
             gem_type = "emerald"
             house_num = 8
             accent = accent_color

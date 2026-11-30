@@ -758,14 +758,15 @@ class DynamicVisualEngine:
         if adapter.niche_id != "astrology_spirituality":
             spec = adapter.resolve_scene_visual(scene_dict, topic, scene_idx, total_scenes)
             from app.video.engine_3d import Engine3D
+            normalized_obj = Engine3D.normalize_3d_object_type(spec.object_3d_type, niche=adapter.niche_id)
             rendered_frame = Engine3D.render_full_3d_scene_frame(
                 t=0.0,
                 on_screen_text=scene_dict.get("on_screen_text", ""),
                 scene_number=scene_idx + 1,
                 total_scenes=total_scenes,
-                planet_type=spec.object_3d_type or "abstract_geometry_3d",
+                planet_type=normalized_obj,
                 topic=topic,
-                niche=adapter.niche_name,
+                niche=adapter.niche_id,
                 camera_motion=spec.camera_motion,
                 object_motion=spec.object_motion,
                 lighting=spec.lighting,
@@ -1033,14 +1034,15 @@ class DynamicVisualEngine:
         if adapter.niche_id != "astrology_spirituality":
             spec = adapter.resolve_scene_visual(scene_dict, topic, scene_idx, total_scenes)
             from app.video.engine_3d import Engine3D
+            normalized_obj = Engine3D.normalize_3d_object_type(spec.object_3d_type, niche=adapter.niche_id)
             rendered_frame = Engine3D.render_full_3d_scene_frame(
                 t=0.0,
                 on_screen_text=scene_dict.get("on_screen_text", ""),
                 scene_number=scene_idx + 1,
                 total_scenes=total_scenes,
-                planet_type=spec.object_3d_type or "abstract_geometry_3d",
+                planet_type=normalized_obj,
                 topic=topic,
-                niche=adapter.niche_name,
+                niche=adapter.niche_id,
                 camera_motion=spec.camera_motion,
                 object_motion=spec.object_motion,
                 lighting=spec.lighting,

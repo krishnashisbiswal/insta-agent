@@ -673,8 +673,10 @@ def create_procedural_3d_scene_clip(
         for b_ov in beat_overlays
     ]
 
-    # Resolve 3D parameters
-    obj_type = visual_spec.get("object_3d_type") or visual_spec.get("primary_subject") or "auto"
+    # Resolve 3D parameters with strict normalization (NEVER use natural language primary_subject)
+    raw_obj = visual_spec.get("object_3d_type")
+    effective_niche = niche or visual_spec.get("niche", "")
+    obj_type = Engine3D.normalize_3d_object_type(raw_obj, niche=effective_niche)
     cam_motion = visual_spec.get("camera_motion", "orbit_clockwise")
     obj_motion = visual_spec.get("object_motion", "axial_rotation")
     lighting_style = visual_spec.get("lighting", "cinematic_chiaroscuro")
@@ -1009,6 +1011,13 @@ def create_cinematic_reel_video(
 
         # Determine whether to use Continuous Procedural 3D Animated Clip or Ken Burns Photographic Clip
         vis_plan = sc.get("visual_plan", {})
+        if not vis_plan.get("object_3d_type"):
+            from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+            effective_niche = script_data.get("niche", "") or vis_plan.get("niche", "")
+            adapter = NicheVisualAdapterRegistry.get_adapter(effective_niche)
+            ad_spec = adapter.resolve_scene_visual(sc, topic=topic, scene_idx=idx, total_scenes=total_scenes)
+            vis_plan["object_3d_type"] = ad_spec.object_3d_type
+            vis_plan["niche"] = adapter.niche_id
         is_procedural_3d = (
             vis_plan.get("visual_type") == "procedural_3d"
             or vis_plan.get("object_3d_type") is not None

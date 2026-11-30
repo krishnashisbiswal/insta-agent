@@ -18,6 +18,8 @@ scene-specific visual briefs and AI image prompts:
 7. Validation & Automatic Repair: Rejects or repairs generic, empty, or contradictory briefs.
 """
 
+from __future__ import annotations
+
 import copy
 import logging
 import re
@@ -78,6 +80,7 @@ class SceneVisualPlan:
     validation_passed: bool = False
     # 15 Structured Scene-Driven Visual Instructions (Production Architecture)
     visual_type: str = "procedural_3d"
+    object_3d_type: Optional[str] = None
     _primary_subject: str = ""
     secondary_subjects: List[str] = field(default_factory=list)
     niche: str = "generic"
@@ -97,6 +100,7 @@ class SceneVisualPlan:
         d["core_meaning"] = self.core_meaning
         # 15 Structured Visual Instructions
         d["visual_type"] = self.visual_type
+        d["object_3d_type"] = self.object_3d_type
         d["primary_subject"] = self.primary_subject
         d["secondary_subjects"] = self.secondary_subjects
         d["niche"] = self.niche
@@ -135,6 +139,62 @@ class SceneVisualPlan:
         d["subject_action"] = self.subject_action
         d["generation_prompt"] = self.image_prompt or self.generation_prompt
         return d
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> SceneVisualPlan:
+        """Safely deserialize a dictionary into SceneVisualPlan preserving all fields."""
+        return cls(
+            scene_id=data.get("scene_id", "scene_1"),
+            scene_idx=data.get("scene_idx", 0),
+            exact_narration=data.get("narration") or data.get("exact_narration", ""),
+            core_meaning=data.get("core_meaning", ""),
+            main_subject=data.get("subject") or data.get("main_subject", ""),
+            subject_action=data.get("action") or data.get("subject_action", ""),
+            environment=data.get("environment", ""),
+            time_of_day=data.get("time_of_day", "morning golden hour"),
+            mood=data.get("mood", "contemplative, cinematic"),
+            composition=data.get("composition", "centered hero composition"),
+            camera_framing=data.get("camera_angle") or data.get("camera_framing", "50mm prime lens"),
+            lighting=data.get("lighting", "warm golden light"),
+            color_palette=data.get("color_palette", "warm gold, deep amber"),
+            visual_style=data.get("visual_style", "cinematic photorealistic 9:16"),
+            required_visual_elements=data.get("required_visual_elements", []),
+            forbidden_visual_elements=data.get("forbidden_visual_elements", []),
+            continuity_requirements=data.get("continuity_notes") or data.get("continuity_requirements", ""),
+            aspect_ratio=data.get("aspect_ratio", "9:16"),
+            generation_prompt=data.get("generation_prompt") or data.get("image_prompt", ""),
+            validation_criteria=data.get("validation_criteria", []),
+            entity_key=data.get("entity_key", "generic"),
+            estimated_duration=float(data.get("duration") or data.get("estimated_duration", 4.0)),
+            emotion=data.get("emotion", "awe"),
+            emotion_intensity=data.get("emotion_intensity", "high"),
+            viewer_feeling=data.get("viewer_feeling", "fascinated"),
+            visual_concept=data.get("visual_concept", ""),
+            visual_metaphor=data.get("visual_metaphor", ""),
+            camera_angle=data.get("camera_angle", "50mm natural lens"),
+            continuity_notes=data.get("continuity_notes", ""),
+            image_prompt=data.get("image_prompt", ""),
+            visual_intent=data.get("visual_intent", ""),
+            required_entities=data.get("required_entities", []),
+            primary_visual_strategy=data.get("primary_visual_strategy", ""),
+            fallback_visual_strategy=data.get("fallback_visual_strategy", ""),
+            fallback_generation_prompt=data.get("fallback_generation_prompt", ""),
+            used_fingerprints=data.get("used_fingerprints", []),
+            validation_passed=data.get("validation_passed", False),
+            is_valid=data.get("is_valid", True),
+            visual_type=data.get("visual_type", "procedural_3d"),
+            object_3d_type=data.get("object_3d_type"),
+            _primary_subject=data.get("primary_subject", ""),
+            secondary_subjects=data.get("secondary_subjects", []),
+            niche=data.get("niche", "generic"),
+            scene_description=data.get("scene_description", ""),
+            camera_motion=data.get("camera_motion", "orbit_clockwise"),
+            object_motion=data.get("object_motion", "axial_rotation"),
+            particle_effects=data.get("particle_effects", "stardust_nebula"),
+            duration=float(data.get("duration", 4.0)),
+            transition=data.get("transition", "fade"),
+            asset_requirements=data.get("asset_requirements", {}),
+        )
 
     @property
     def narration(self) -> str:
@@ -921,6 +981,7 @@ class SceneVisualPlanner:
             validation_passed=False,
             is_valid=True,
             visual_type=ad_spec.visual_type,
+            object_3d_type=ad_spec.object_3d_type,
             _primary_subject=primary_subject or ad_spec.primary_subject,
             secondary_subjects=ad_spec.secondary_subjects,
             niche=adapter.niche_id,
@@ -1174,6 +1235,20 @@ class SceneVisualPlanner:
                 f"warm 35mm film grain, 8k resolution, authentic organic textures, "
                 f"no text, no watermark, no CGI cartoons, no geometric wireframes"
             )
+
+        # 7. Strict 3D Object Normalization and Niche Alignment
+        from app.video.niche_visual_adapters import NicheVisualAdapterRegistry
+        from app.video.engine_3d import Engine3D
+        adapter = NicheVisualAdapterRegistry.get_adapter(repaired.niche)
+        if not getattr(repaired, "object_3d_type", None) or repaired.object_3d_type in ("unknown", "generic", "auto"):
+            ad_spec = adapter.resolve_scene_visual(
+                {"spoken_line": repaired.exact_narration, "on_screen_text": repaired.core_meaning},
+                topic="",
+                scene_idx=repaired.scene_idx,
+                total_scenes=5,
+            )
+            repaired.object_3d_type = ad_spec.object_3d_type or adapter.supported_3d_objects[0]
+        repaired.object_3d_type = Engine3D.normalize_3d_object_type(repaired.object_3d_type, niche=repaired.niche)
 
         repaired.is_valid = True
         repaired.validation_errors = errors
