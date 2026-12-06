@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-06 04:13:09",
+  "timestamp": "2026-12-06 17:15:56",
   "timezone": "Asia/Kolkata",
-  "algorithm_velocity_score": 40.0,
+  "algorithm_velocity_score": 48.3,
   "is_high_velocity_window": false,
   "active_phase": "Algorithmic Indexing & Quiet Hours",
   "ai_indexing_lead_time_minutes": 15,
