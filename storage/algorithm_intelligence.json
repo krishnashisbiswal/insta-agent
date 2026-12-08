@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-08 08:31:39",
+  "timestamp": "2026-12-08 10:31:10",
   "timezone": "Asia/Kolkata",
-  "algorithm_velocity_score": 100.0,
-  "is_high_velocity_window": true,
+  "algorithm_velocity_score": 45.9,
+  "is_high_velocity_window": false,
   "active_phase": "Morning Devotion & Karma Awakening",
   "ai_indexing_lead_time_minutes": 15,
   "core_ranking_vectors": {
