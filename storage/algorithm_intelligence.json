@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-09 07:22:01",
+  "timestamp": "2026-12-09 21:59:03",
   "timezone": "Asia/Kolkata",
-  "algorithm_velocity_score": 56.8,
-  "is_high_velocity_window": false,
-  "active_phase": "Algorithmic Indexing & Quiet Hours",
+  "algorithm_velocity_score": 100.0,
+  "is_high_velocity_window": true,
+  "active_phase": "Late Night Subconscious & Gemstone Truth",
   "ai_indexing_lead_time_minutes": 15,
   "core_ranking_vectors": {
     "watch_time_multiplier": 1.45,
