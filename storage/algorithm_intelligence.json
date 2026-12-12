@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-12-12 12:06:34",
+  "timestamp": "2026-12-12 13:43:50",
   "timezone": "Asia/Kolkata",
-  "algorithm_velocity_score": 77.2,
-  "is_high_velocity_window": false,
+  "algorithm_velocity_score": 90.3,
+  "is_high_velocity_window": true,
   "active_phase": "Midday Spiritual Reset & Chart Curiosity",
   "ai_indexing_lead_time_minutes": 15,
   "core_ranking_vectors": {
