@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-18 02:04:42",
+  "timestamp": "2026-12-18 14:59:22",
   "timezone": "Asia/Kolkata",
-  "algorithm_velocity_score": 40.0,
+  "algorithm_velocity_score": 41.5,
   "is_high_velocity_window": false,
-  "active_phase": "Algorithmic Indexing & Quiet Hours",
+  "active_phase": "Midday Spiritual Reset & Chart Curiosity",
   "ai_indexing_lead_time_minutes": 15,
   "core_ranking_vectors": {
     "watch_time_multiplier": 1.45,
