@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-23 17:48:19",
+  "timestamp": "2026-12-23 20:22:53",
   "timezone": "Asia/Kolkata",
-  "algorithm_velocity_score": 66.8,
-  "is_high_velocity_window": false,
-  "active_phase": "Algorithmic Indexing & Quiet Hours",
+  "algorithm_velocity_score": 93.5,
+  "is_high_velocity_window": true,
+  "active_phase": "Prime Evening Explore Feed Surge",
   "ai_indexing_lead_time_minutes": 15,
   "core_ranking_vectors": {
     "watch_time_multiplier": 1.45,
