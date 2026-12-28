@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-28 19:44:58",
+  "timestamp": "2026-12-28 23:14:38",
   "timezone": "Asia/Kolkata",
-  "algorithm_velocity_score": 100.0,
+  "algorithm_velocity_score": 88.1,
   "is_high_velocity_window": true,
-  "active_phase": "Prime Evening Explore Feed Surge",
+  "active_phase": "Late Night Subconscious & Gemstone Truth",
   "ai_indexing_lead_time_minutes": 15,
   "core_ranking_vectors": {
     "watch_time_multiplier": 1.45,
